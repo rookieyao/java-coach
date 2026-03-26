@@ -39,6 +39,7 @@ const contentGridStyle: CSSProperties = {
   display: "grid",
   gap: "24px",
   alignItems: "start",
+  gridTemplateColumns: "240px minmax(0, 1fr)",
 };
 
 const mainStyle: CSSProperties = {
@@ -61,12 +62,9 @@ export function LessonLayout({ data, children }: LessonLayoutProps) {
           <p style={summaryStyle}>{data.lesson.summary}</p>
         </header>
         <div
-          style={{
-            ...contentGridStyle,
-            gridTemplateColumns: "minmax(0, 1fr)",
-          }}
+          style={contentGridStyle}
         >
-          <aside style={{ display: "none" }} className="lesson-nav-desktop">
+          <aside>
             <LessonSectionNav sections={data.sections} />
           </aside>
           <div style={mainStyle}>{children}</div>
