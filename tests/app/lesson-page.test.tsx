@@ -153,6 +153,35 @@ describe("LessonPage", () => {
     expect(progress).toEqual(legacyProgress);
   });
 
+  it("ignores a legacy lesson slug when it belongs to a different module", () => {
+    getLessonProgressMock.mockImplementation((progressKey: string) => {
+      if (progressKey === buildLessonProgressKey("concurrency-juc", "aqs-core")) {
+        return undefined;
+      }
+
+      if (progressKey === "aqs-core") {
+        return {
+          lessonSlug: "aqs-core",
+          moduleSlug: "jvm",
+          completed: true,
+          quizScore: 100,
+          wrongQuestionIds: [],
+          updatedAt: "2026-03-26T12:00:00.000Z",
+        };
+      }
+
+      return undefined;
+    });
+
+    const progress = getLessonProgressWithLegacyFallback(
+      { getLessonProgress: getLessonProgressMock },
+      "concurrency-juc",
+      "aqs-core",
+    );
+
+    expect(progress).toBeUndefined();
+  });
+
   it("returns a sanitized client quiz model without the answer key", () => {
     const quiz = getClientLessonQuiz("concurrency-juc", "aqs-core");
 

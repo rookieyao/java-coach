@@ -60,7 +60,13 @@ export function getLessonProgressWithLegacyFallback(
     return progress;
   }
 
-  return progressService.getLessonProgress(lessonSlug);
+  const legacyProgress = progressService.getLessonProgress(lessonSlug);
+
+  if (legacyProgress?.moduleSlug !== moduleSlug) {
+    return undefined;
+  }
+
+  return legacyProgress;
 }
 
 export async function getLessonPageData(
