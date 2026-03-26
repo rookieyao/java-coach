@@ -6,6 +6,9 @@ import type {
   ProgressRecordInput,
   ProgressReviewItem,
 } from "@/lib/types/progress";
+export type {
+  ProgressRecordInput,
+} from "@/lib/types/progress";
 
 const CREATE_TABLE_SQL = `
   CREATE TABLE IF NOT EXISTS lesson_progress (
