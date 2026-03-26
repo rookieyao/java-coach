@@ -1,6 +1,6 @@
 import { courseManifest } from "@/data/course-manifest";
 import { createProgressService } from "@/lib/progress/progress-service";
-import { buildLessonProgressKey } from "@/lib/queries/lesson-query";
+import { getLessonProgressWithLegacyFallback } from "@/lib/queries/lesson-query";
 import type { HomePageData } from "@/lib/types/home-page";
 
 export async function getHomePageData(): Promise<HomePageData> {
@@ -13,8 +13,10 @@ export async function getHomePageData(): Promise<HomePageData> {
       let nextLessonTitle: string | null = null;
 
       for (const lesson of module.lessons) {
-        const progress = progressService.getLessonProgress(
-          buildLessonProgressKey(module.slug, lesson.slug),
+        const progress = getLessonProgressWithLegacyFallback(
+          progressService,
+          module.slug,
+          lesson.slug,
         );
 
         if (progress?.completed) {

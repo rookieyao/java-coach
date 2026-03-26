@@ -2,11 +2,22 @@ import { render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
 import { getClientLessonQuiz } from "../../data/quizzes";
+import {
+  buildLessonProgressKey,
+  getLessonProgressWithLegacyFallback,
+} from "@/lib/queries/lesson-query";
 import type { LessonPageData } from "@/lib/queries/lesson-query";
+import type { ProgressRecord } from "@/lib/types/progress";
 
-const { getLessonPageDataMock, recordLessonProgressMock, closeProgressServiceMock } = vi.hoisted(
+const {
+  getLessonPageDataMock,
+  getLessonProgressMock,
+  recordLessonProgressMock,
+  closeProgressServiceMock,
+} = vi.hoisted(
   () => ({
     getLessonPageDataMock: vi.fn(),
+    getLessonProgressMock: vi.fn(),
     recordLessonProgressMock: vi.fn(),
     closeProgressServiceMock: vi.fn(),
   }),
@@ -15,7 +26,7 @@ const { getLessonPageDataMock, recordLessonProgressMock, closeProgressServiceMoc
 vi.mock("@/lib/progress/progress-service", () => ({
   createProgressService: () => ({
     recordLessonProgress: recordLessonProgressMock,
-    getLessonProgress: vi.fn(),
+    getLessonProgress: getLessonProgressMock,
     getReviewItems: vi.fn(),
     close: closeProgressServiceMock,
   }),
@@ -31,7 +42,6 @@ vi.mock("@/lib/queries/lesson-query", async (importOriginal) => {
 });
 
 import LessonPage from "@/app/learn/[moduleSlug]/[lessonSlug]/page";
-import { buildLessonProgressKey } from "@/lib/queries/lesson-query";
 import { submitLessonQuizProgress } from "@/server/actions/progress-actions";
 
 const lessonPageData: LessonPageData = {
@@ -105,6 +115,42 @@ describe("LessonPage", () => {
       "concurrency-juc::shared-lesson",
     );
     expect(buildLessonProgressKey("jvm", "shared-lesson")).toBe("jvm::shared-lesson");
+  });
+
+  it("falls back to a legacy lesson slug when the composite key is missing", () => {
+    const legacyProgress: ProgressRecord = {
+      lessonSlug: "aqs-core",
+      moduleSlug: "concurrency-juc",
+      completed: true,
+      quizScore: 100,
+      wrongQuestionIds: [],
+      updatedAt: "2026-03-26T12:00:00.000Z",
+    };
+
+    getLessonProgressMock.mockImplementation((progressKey: string) => {
+      if (progressKey === buildLessonProgressKey("concurrency-juc", "aqs-core")) {
+        return undefined;
+      }
+
+      if (progressKey === "aqs-core") {
+        return legacyProgress;
+      }
+
+      return undefined;
+    });
+
+    const progress = getLessonProgressWithLegacyFallback(
+      { getLessonProgress: getLessonProgressMock },
+      "concurrency-juc",
+      "aqs-core",
+    );
+
+    expect(getLessonProgressMock).toHaveBeenNthCalledWith(
+      1,
+      buildLessonProgressKey("concurrency-juc", "aqs-core"),
+    );
+    expect(getLessonProgressMock).toHaveBeenNthCalledWith(2, "aqs-core");
+    expect(progress).toEqual(legacyProgress);
   });
 
   it("returns a sanitized client quiz model without the answer key", () => {

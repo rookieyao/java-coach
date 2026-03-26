@@ -75,11 +75,15 @@ describe("HomePage", () => {
     expect(screen.getByText(/33% complete/i)).toBeInTheDocument();
   });
 
-  it("uses the canonical lesson progress key when computing module progress", async () => {
+  it("falls back to a legacy lesson slug when module progress is missing", async () => {
     getLessonProgressMock.mockImplementation((progressKey: string) => {
       if (progressKey === buildLessonProgressKey("concurrency-juc", "aqs-core")) {
+        return undefined;
+      }
+
+      if (progressKey === "aqs-core") {
         return {
-          lessonSlug: progressKey,
+          lessonSlug: "aqs-core",
           moduleSlug: "concurrency-juc",
           completed: true,
           quizScore: 100,
@@ -101,6 +105,7 @@ describe("HomePage", () => {
     expect(getLessonProgressMock).toHaveBeenCalledWith(
       buildLessonProgressKey("concurrency-juc", "aqs-core"),
     );
+    expect(getLessonProgressMock).toHaveBeenCalledWith("aqs-core");
     expect(concurrencyModule).toMatchObject({
       completedLessons: 1,
       nextLessonTitle: "Thread Pool Principles",

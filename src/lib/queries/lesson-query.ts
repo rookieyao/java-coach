@@ -1,6 +1,9 @@
 import { courseManifest } from "@/data/course-manifest";
 import { buildLessonViewModel } from "@/lib/content/lesson-builder";
-import { createProgressService } from "@/lib/progress/progress-service";
+import {
+  createProgressService,
+  type ProgressService,
+} from "@/lib/progress/progress-service";
 import type { MarkdownSectionKey } from "@/lib/content/markdown";
 import type {
   ClientLessonQuiz,
@@ -45,6 +48,21 @@ export function buildLessonProgressKey(moduleSlug: string, lessonSlug: string): 
   return `${moduleSlug}::${lessonSlug}`;
 }
 
+export function getLessonProgressWithLegacyFallback(
+  progressService: Pick<ProgressService, "getLessonProgress">,
+  moduleSlug: string,
+  lessonSlug: string,
+) {
+  const compositeKey = buildLessonProgressKey(moduleSlug, lessonSlug);
+  const progress = progressService.getLessonProgress(compositeKey);
+
+  if (progress || lessonSlug === compositeKey) {
+    return progress;
+  }
+
+  return progressService.getLessonProgress(lessonSlug);
+}
+
 export async function getLessonPageData(
   moduleSlug: string,
   lessonSlug: string,
@@ -60,9 +78,7 @@ export async function getLessonPageData(
 
   try {
     const viewModel = await buildLessonViewModel(courseModule, lesson);
-    const progress = progressService.getLessonProgress(
-      buildLessonProgressKey(moduleSlug, lessonSlug),
-    );
+    const progress = getLessonProgressWithLegacyFallback(progressService, moduleSlug, lessonSlug);
     const quiz = getClientLessonQuiz(moduleSlug, lessonSlug);
 
     return {
