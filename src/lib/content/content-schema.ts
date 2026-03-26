@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import { FIRST_RELEASE_MODULE_ORDER } from "@/lib/content/content-config";
-import { isExistingVaultFile } from "@/lib/utils/paths";
 import { isSlug } from "@/lib/utils/slug";
 import type { CourseManifest } from "@/lib/types/course";
 
@@ -11,11 +10,7 @@ const lessonSchema = z.object({
   sourcePath: z
     .string()
     .min(1)
-    .refine((value) => pathLooksAbsoluteWindows(value), "sourcePath must be an absolute Windows path")
-    .refine(
-      (value) => isExistingVaultFile(value),
-      "sourcePath must point to an existing file under the configured vault root",
-    ),
+    .refine((value) => pathLooksAbsoluteWindows(value), "sourcePath must be an absolute Windows path"),
 });
 
 const moduleSchema = z.object({
@@ -58,16 +53,6 @@ export const courseManifestSchema = z
           path: ["modules", index, "lessons"],
         });
       }
-
-      module.lessons.forEach((lesson, lessonIndex) => {
-        if (!isExistingVaultFile(lesson.sourcePath)) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: `Lesson ${lesson.slug} sourcePath must point to an existing file under the configured vault root`,
-            path: ["modules", index, "lessons", lessonIndex, "sourcePath"],
-          });
-        }
-      });
     });
   });
 

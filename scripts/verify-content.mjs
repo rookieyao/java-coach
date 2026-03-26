@@ -10,9 +10,11 @@ const moduleCache = new Map();
 
 const { courseManifest } = loadTsModule(path.join(repoRoot, "data", "course-manifest.ts"));
 const { parseCourseManifest } = loadTsModule(path.join(repoRoot, "src", "lib", "content", "content-schema.ts"));
+const { isExistingVaultFile } = loadTsModule(path.join(repoRoot, "src", "lib", "utils", "paths.ts"));
 
 try {
   parseCourseManifest(courseManifest);
+  assertManifestFilesExist(courseManifest, isExistingVaultFile);
   console.log("Content verification passed.");
 } catch (error) {
   if (error instanceof Error) {
@@ -106,4 +108,14 @@ function resolveWithExtensions(basePath) {
   }
 
   throw new Error(`Cannot resolve module: ${basePath}`);
+}
+
+function assertManifestFilesExist(manifest, isExistingVaultFileFn) {
+  for (const module of manifest.modules ?? []) {
+    for (const lesson of module.lessons ?? []) {
+      if (!isExistingVaultFileFn(lesson.sourcePath)) {
+        throw new Error(`Missing source file: ${path.win32.normalize(lesson.sourcePath)}`);
+      }
+    }
+  }
 }

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { courseManifest } from "@/data/course-manifest";
-import { CONTENT_VAULT_ROOT } from "@/lib/content/content-config";
 import { parseCourseManifest } from "@/lib/content/content-schema";
 
 describe("course manifest", () => {
@@ -12,16 +11,14 @@ describe("course manifest", () => {
     expect(parsed.modules[1]?.lessons[0]?.slug).toBe("aqs-core");
   });
 
-  it("rejects a source path that points to a directory", () => {
+  it("does not require the vault to contain the lesson file", () => {
     const invalidManifest = structuredClone(courseManifest);
     const firstLesson = invalidManifest.modules[0]?.lessons[0];
 
     if (firstLesson) {
-      firstLesson.sourcePath = CONTENT_VAULT_ROOT;
+      firstLesson.sourcePath = "D:\\obsidian-workspace\\does-not-exist.md";
     }
 
-    expect(() => parseCourseManifest(invalidManifest)).toThrow(
-      /must point to an existing file/i,
-    );
+    expect(() => parseCourseManifest(invalidManifest)).not.toThrow();
   });
 });
