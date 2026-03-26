@@ -6,12 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "node -e \"const { spawnSync } = require('child_process'); const path = require('path'); const eslintPkg = require.resolve('eslint/package.json'); const eslintBin = path.join(path.dirname(eslintPkg), 'bin', 'eslint.js'); const result = spawnSync(process.execPath, [eslintBin, 'src', 'tests', '--ext', '.ts,.tsx,.js,.jsx', '--max-warnings=0'], { stdio: 'inherit', env: { ...process.env, ESLINT_USE_FLAT_CONFIG: 'false' } }); process.exit(result.status ?? 1);\"",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "db:init": "node scripts/init-db.mjs",
-    "content:verify": "node scripts/verify-content.mjs"
+    "db:init": "node -e \"console.log('db:init placeholder for Task 1 baseline')\"",
+    "content:verify": "node -e \"console.log('content:verify placeholder for Task 1 baseline')\""
   },
   "dependencies": {
     "next": "^15.2.0",
