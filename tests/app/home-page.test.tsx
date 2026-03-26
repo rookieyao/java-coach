@@ -1,15 +1,38 @@
 import { render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
+import { buildLessonProgressKey } from "@/lib/queries/lesson-query";
 import type { HomePageData } from "@/lib/types/home-page";
 
-const { getHomePageDataMock } = vi.hoisted(() => ({
+const {
+  getHomePageDataMock,
+  getLessonProgressMock,
+  getReviewItemsMock,
+  closeProgressServiceMock,
+} = vi.hoisted(() => ({
   getHomePageDataMock: vi.fn(),
+  getLessonProgressMock: vi.fn(),
+  getReviewItemsMock: vi.fn(),
+  closeProgressServiceMock: vi.fn(),
 }));
 
-vi.mock("@/lib/queries/home-query", () => ({
-  getHomePageData: getHomePageDataMock,
+vi.mock("@/lib/progress/progress-service", () => ({
+  createProgressService: () => ({
+    recordLessonProgress: vi.fn(),
+    getLessonProgress: getLessonProgressMock,
+    getReviewItems: getReviewItemsMock,
+    close: closeProgressServiceMock,
+  }),
 }));
+
+vi.mock("@/lib/queries/home-query", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/queries/home-query")>();
+
+  return {
+    ...actual,
+    getHomePageData: getHomePageDataMock,
+  };
+});
 
 import HomePage from "@/app/page";
 
@@ -34,6 +57,10 @@ const homePageData: HomePageData = {
 };
 
 describe("HomePage", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it("renders the roadmap and progress overview", async () => {
     getHomePageDataMock.mockResolvedValue(homePageData);
 
@@ -46,5 +73,38 @@ describe("HomePage", () => {
     expect(screen.getByText(/current progress/i)).toBeInTheDocument();
     expect(screen.getByText(/thread pool principles/i)).toBeInTheDocument();
     expect(screen.getByText(/33% complete/i)).toBeInTheDocument();
+  });
+
+  it("uses the canonical lesson progress key when computing module progress", async () => {
+    getLessonProgressMock.mockImplementation((progressKey: string) => {
+      if (progressKey === buildLessonProgressKey("concurrency-juc", "aqs-core")) {
+        return {
+          lessonSlug: progressKey,
+          moduleSlug: "concurrency-juc",
+          completed: true,
+          quizScore: 100,
+          wrongQuestionIds: [],
+          updatedAt: "2026-03-26T12:00:00.000Z",
+        };
+      }
+
+      return undefined;
+    });
+    getReviewItemsMock.mockReturnValue([]);
+
+    const { getHomePageData } = await vi.importActual<typeof import("@/lib/queries/home-query")>(
+      "@/lib/queries/home-query",
+    );
+    const data = await getHomePageData();
+    const concurrencyModule = data.modules.find((module) => module.slug === "concurrency-juc");
+
+    expect(getLessonProgressMock).toHaveBeenCalledWith(
+      buildLessonProgressKey("concurrency-juc", "aqs-core"),
+    );
+    expect(concurrencyModule).toMatchObject({
+      completedLessons: 1,
+      nextLessonTitle: "Thread Pool Principles",
+    });
+    expect(closeProgressServiceMock).toHaveBeenCalled();
   });
 });
