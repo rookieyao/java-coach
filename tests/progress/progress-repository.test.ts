@@ -63,4 +63,31 @@ describe("progress repository", () => {
       repository.close();
     }
   });
+
+  it("prefers a composite-key record over a stale legacy record for the same lesson", () => {
+    const repository = createProgressRepository(":memory:");
+
+    try {
+      repository.saveLessonProgress({
+        lessonSlug: "thread-pool-principles",
+        moduleSlug: "concurrency-juc",
+        completed: false,
+        quizScore: 60,
+        wrongQuestionIds: ["q1"],
+        updatedAt: "2026-03-26T10:00:00.000Z",
+      });
+      repository.saveLessonProgress({
+        lessonSlug: "concurrency-juc::thread-pool-principles",
+        moduleSlug: "concurrency-juc",
+        completed: true,
+        quizScore: null,
+        wrongQuestionIds: [],
+        updatedAt: "2026-03-26T12:00:00.000Z",
+      });
+
+      expect(repository.listReviewItems("concurrency-juc")).toEqual([]);
+    } finally {
+      repository.close();
+    }
+  });
 });

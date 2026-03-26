@@ -152,4 +152,39 @@ describe("HomePage", () => {
     });
     expect(closeProgressServiceMock).toHaveBeenCalled();
   });
+
+  it("ignores invalid review rows when counting and selecting review work", async () => {
+    getLessonProgressMock.mockReturnValue(undefined);
+    getReviewItemsMock.mockReturnValue([
+      {
+        lessonSlug: buildLessonProgressKey("concurrency-juc", "missing-lesson"),
+        moduleSlug: "concurrency-juc",
+        completed: false,
+        quizScore: 40,
+        wrongQuestionIds: ["ghost"],
+        updatedAt: "2026-03-26T12:00:00.000Z",
+      },
+      {
+        lessonSlug: buildLessonProgressKey("concurrency-juc", "thread-pool-principles"),
+        moduleSlug: "concurrency-juc",
+        completed: false,
+        quizScore: 60,
+        wrongQuestionIds: ["q1"],
+        updatedAt: "2026-03-26T11:00:00.000Z",
+      },
+    ]);
+
+    const { getHomePageData } = await vi.importActual<typeof import("@/lib/queries/home-query")>(
+      "@/lib/queries/home-query",
+    );
+    const data = await getHomePageData();
+    const concurrencyModule = data.modules.find((module) => module.slug === "concurrency-juc");
+
+    expect(data.progress.reviewCount).toBe(1);
+    expect(concurrencyModule).toMatchObject({
+      nextLessonTitle: "Thread Pool Principles",
+      nextLessonHref: "/learn/concurrency-juc/thread-pool-principles",
+    });
+    expect(closeProgressServiceMock).toHaveBeenCalled();
+  });
 });

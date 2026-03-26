@@ -93,7 +93,7 @@ export function createProgressRepository(dbPath: string): ProgressRepository {
         ? (getProgressByModuleStatement.all(moduleSlug) as ProgressRow[])
         : (getAllProgressStatement.all() as ProgressRow[]);
 
-      return rows
+      return dedupeReviewRows(rows)
         .map(mapRowToReviewItem)
         .filter((item) => item.needsReview);
     },
@@ -135,4 +135,53 @@ function parseWrongQuestionIds(value: string): string[] {
   } catch {
     return [];
   }
+}
+
+function dedupeReviewRows(rows: ProgressRow[]): ProgressRow[] {
+  const deduped = new Map<string, ProgressRow>();
+
+  for (const row of rows) {
+    const normalizedLessonSlug = normalizeLessonSlug(row.lesson_slug);
+    const dedupeKey = `${row.module_slug}::${normalizedLessonSlug}`;
+    const existing = deduped.get(dedupeKey);
+
+    if (!existing || shouldReplaceReviewRow(existing, row)) {
+      deduped.set(dedupeKey, row);
+    }
+  }
+
+  return [...deduped.values()].sort((left, right) => {
+    const updatedAtOrder = right.updated_at.localeCompare(left.updated_at);
+
+    if (updatedAtOrder !== 0) {
+      return updatedAtOrder;
+    }
+
+    return left.lesson_slug.localeCompare(right.lesson_slug);
+  });
+}
+
+function shouldReplaceReviewRow(current: ProgressRow, candidate: ProgressRow): boolean {
+  const currentIsComposite = isCompositeLessonSlug(current.lesson_slug);
+  const candidateIsComposite = isCompositeLessonSlug(candidate.lesson_slug);
+
+  if (currentIsComposite !== candidateIsComposite) {
+    return candidateIsComposite;
+  }
+
+  return candidate.updated_at.localeCompare(current.updated_at) > 0;
+}
+
+function isCompositeLessonSlug(value: string): boolean {
+  return value.includes("::");
+}
+
+function normalizeLessonSlug(value: string): string {
+  const separatorIndex = value.indexOf("::");
+
+  if (separatorIndex === -1) {
+    return value;
+  }
+
+  return value.slice(separatorIndex + 2);
 }

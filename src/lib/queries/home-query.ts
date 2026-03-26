@@ -9,7 +9,8 @@ export async function getHomePageData(): Promise<HomePageData> {
   const progressService = createProgressService();
 
   try {
-    const reviewItems = sortProgressReviewItems(progressService.getReviewItems());
+    const reviewItems = sortProgressReviewItems(progressService.getReviewItems())
+      .filter((item) => hasCuratedLesson(item.moduleSlug, normalizeLessonSlug(item.lessonSlug)));
 
     const modules = courseManifest.modules.map((module) => {
       const lessonCount = module.lessons.length;
@@ -150,6 +151,16 @@ function getReviewLessonSlug(
   const lesson = courseModule?.lessons.find((entry) => entry.slug === lessonSlug);
 
   return lesson?.slug ?? null;
+}
+
+function hasCuratedLesson(moduleSlug: string, lessonSlug: string): boolean {
+  const courseModule = courseManifest.modules.find((entry) => entry.slug === moduleSlug);
+
+  if (!courseModule) {
+    return false;
+  }
+
+  return courseModule.lessons.some((entry) => entry.slug === lessonSlug);
 }
 
 function normalizeLessonSlug(value: string): string {
