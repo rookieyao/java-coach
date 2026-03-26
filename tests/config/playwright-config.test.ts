@@ -9,10 +9,10 @@ describe("playwright config", () => {
       : playwrightConfig.webServer;
 
     expect(webServer?.command).toContain(
-      "if exist .playwright\\review-route-progress.sqlite del /f /q .playwright\\review-route-progress.sqlite & npm run db:init",
+      "(if exist .playwright\\review-route-progress.sqlite del /f /q .playwright\\review-route-progress.sqlite) && npm run db:init",
     );
     expect(webServer?.command).not.toContain(
-      "if exist .playwright\\review-route-progress.sqlite del /f /q .playwright\\review-route-progress.sqlite && npm run db:init",
+      "if exist .playwright\\review-route-progress.sqlite del /f /q .playwright\\review-route-progress.sqlite & npm run db:init",
     );
   });
 });
