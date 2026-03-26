@@ -34,10 +34,7 @@ export async function buildLessonViewModel(
   const { frontmatter, body } = parseFrontmatter(sourceMarkdown);
   const sections = buildSections(body);
   const title = frontmatter.title?.trim() || lesson.title;
-  const summary =
-    frontmatter.summary?.trim() ||
-    extractSummary(body, sections.concept.markdown) ||
-    lesson.title;
+  const summary = frontmatter.summary?.trim() || extractSummary(body, sections.concept.markdown) || lesson.title;
 
   return {
     moduleSlug: module.slug,
@@ -168,6 +165,20 @@ function mapHeadingToSectionKey(value: string): MarkdownSectionKey | null {
   return null;
 }
 
+function normalizeHeadingLabel(value: string): string {
+  const withoutPrefix = value
+    .replace(/^\s*(?:\d+[\.\)]|[一二三四五六七八九十]+[、\.])\s*/, "")
+    .replace(/^[#>\-\s]+/, "")
+    .trim();
+  const [label] = withoutPrefix.split(/[:：]/, 1);
+
+  return stripTrailingPunctuation(label ?? withoutPrefix).toLowerCase();
+}
+
+function stripTrailingPunctuation(value: string): string {
+  return value.replace(/[\s\u3002。.!?！？,，;；:：]+$/u, "").trim();
+}
+
 function extractSummary(body: string, conceptMarkdown: string): string {
   const source = conceptMarkdown || body;
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
@@ -192,19 +203,42 @@ function extractSummary(body: string, conceptMarkdown: string): string {
   return stripMarkdown(paragraph.join(" ")).trim();
 }
 
-function normalizeHeadingLabel(value: string): string {
-  return value
-    .replace(/^\s*(?:\d+[\.\)]|[一二三四五六七八九十]+[、\.])\s*/, "")
-    .replace(/^[#>\-\s]+/, "")
-    .trim()
-    .toLowerCase();
-}
-
 const SECTION_HEADING_ALIASES: Record<MarkdownSectionKey, Set<string>> = {
-  concept: new Set(["concept", "concepts", "overview", "introduction", "概念", "原理", "核心概念"]),
-  visual: new Set(["visual", "diagram", "visualization", "图", "图示", "示意图"]),
-  code: new Set(["code", "code example", "example", "代码", "示例"]),
-  interview: new Set(["interview", "interview perspective", "面试", "面试视角"]),
-  practice: new Set(["practice", "engineering practice", "应用", "实践"]),
-  pitfalls: new Set(["pitfall", "pitfalls", "common pitfalls", "注意事项", "坑点"]),
+  concept: new Set([
+    "concept",
+    "concepts",
+    "overview",
+    "introduction",
+    "core concept",
+    "\u6838\u5fc3\u6982\u5ff5",
+    "\u6982\u5ff5",
+    "\u539f\u7406",
+  ]),
+  visual: new Set(["visual", "diagram", "visualization", "\u56fe", "\u56fe\u793a", "\u793a\u610f\u56fe"]),
+  code: new Set([
+    "code",
+    "code example",
+    "code examples",
+    "example",
+    "examples",
+    "\u4ee3\u7801",
+    "\u793a\u4f8b",
+  ]),
+  interview: new Set([
+    "interview",
+    "interview question",
+    "interview questions",
+    "interview perspective",
+    "\u9762\u8bd5",
+    "\u9762\u8bd5\u9898",
+  ]),
+  practice: new Set(["practice", "engineering practice", "\u5e94\u7528", "\u5b9e\u8df5"]),
+  pitfalls: new Set([
+    "pitfall",
+    "pitfalls",
+    "common pitfall",
+    "common pitfalls",
+    "\u6ce8\u610f\u4e8b\u9879",
+    "\u5751\u70b9",
+  ]),
 };
