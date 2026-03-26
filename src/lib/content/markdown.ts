@@ -217,7 +217,7 @@ function renderListItemFragment(lines: string[]): string {
       if (trimmedLine.startsWith("```")) {
         flushCode();
       } else {
-        codeLines.push(trimmedLine);
+        codeLines.push(rawLine);
       }
 
       continue;

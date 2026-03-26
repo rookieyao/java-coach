@@ -68,10 +68,11 @@ describe("buildLessonViewModel", () => {
 
   it("renders nested fenced code inside the same list item and leaves plain items unwrapped", () => {
     const html = renderMarkdownToHtml(
-      ["- outer list item", "  ```js", "  const x = 1;", "  ```", "- second item"].join("\n"),
+      ["- outer list item", "  ```js", "      const x = 1;", "  ```", "- second item"].join("\n"),
     );
 
     expect(html).toMatch(/<li><p>outer list item<\/p><pre><code class="language-js">[\s\S]*<\/code><\/pre><\/li>/);
+    expect(html).toContain("      const x = 1;");
     expect(html).toContain("<li>second item</li>");
     expect(html).not.toContain("<li><p>second item</p></li>");
     expect(html.match(/<li>/g)).toHaveLength(2);
