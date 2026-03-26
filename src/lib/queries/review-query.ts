@@ -26,6 +26,7 @@ export async function getReviewPageData(): Promise<ReviewPageData> {
   try {
     const items = sortProgressReviewItems(progressService.getReviewItems())
       .map(mapProgressReviewItem)
+      .filter((item): item is ReviewPageItem => item !== null);
 
     return {
       items,
@@ -36,16 +37,25 @@ export async function getReviewPageData(): Promise<ReviewPageData> {
   }
 }
 
-function mapProgressReviewItem(item: ProgressReviewItem): ReviewPageItem {
+function mapProgressReviewItem(item: ProgressReviewItem): ReviewPageItem | null {
   const lessonSlug = normalizeLessonSlug(item.lessonSlug);
   const courseModule = courseManifest.modules.find((entry) => entry.slug === item.moduleSlug);
-  const lesson = courseModule?.lessons.find((entry) => entry.slug === lessonSlug);
+
+  if (!courseModule) {
+    return null;
+  }
+
+  const lesson = courseModule.lessons.find((entry) => entry.slug === lessonSlug);
+
+  if (!lesson) {
+    return null;
+  }
 
   return {
     moduleSlug: item.moduleSlug,
-    moduleTitle: courseModule?.title ?? formatLabel(item.moduleSlug),
+    moduleTitle: courseModule.title,
     lessonSlug,
-    lessonTitle: lesson?.title ?? formatLabel(lessonSlug),
+    lessonTitle: lesson.title,
     href: `/learn/${item.moduleSlug}/${lessonSlug}`,
     updatedAt: item.updatedAt,
     wrongQuestionCount: item.wrongQuestionIds.length,
@@ -74,12 +84,4 @@ function normalizeLessonSlug(value: string): string {
   }
 
   return value.slice(separatorIndex + 2);
-}
-
-function formatLabel(value: string): string {
-  return value
-    .split("-")
-    .filter(Boolean)
-    .map((segment) => segment[0]?.toUpperCase() + segment.slice(1))
-    .join(" ");
 }

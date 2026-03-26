@@ -23,6 +23,16 @@ if (process.env.VITEST) {
     await expect(
       page.getByRole("heading", { name: /review queue/i }),
     ).toBeVisible();
-    await expect(page.getByText(/reopen lesson/i)).toBeVisible();
+    const reopenLink = page.getByRole("link", { name: /reopen lesson/i });
+
+    await expect(reopenLink).toHaveAttribute(
+      "href",
+      "/learn/concurrency-juc/thread-pool-principles",
+    );
+    await reopenLink.click();
+    await expect(page).toHaveURL(/\/learn\/concurrency-juc\/thread-pool-principles$/);
+    await expect(
+      page.getByRole("heading", { name: /thread pool principles/i }),
+    ).toBeVisible();
   });
 }

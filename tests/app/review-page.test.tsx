@@ -27,9 +27,9 @@ describe("ReviewPage", () => {
         {
           moduleSlug: "concurrency-juc",
           moduleTitle: "Concurrency JUC",
-          lessonSlug: "aqs-core",
-          lessonTitle: "AQS Core",
-          href: "/learn/concurrency-juc/aqs-core",
+          lessonSlug: "thread-pool-principles",
+          lessonTitle: "Thread Pool Principles",
+          href: "/learn/concurrency-juc/thread-pool-principles",
           updatedAt: "2026-03-26T08:00:00.000Z",
           wrongQuestionCount: 2,
           quizScore: 60,
@@ -39,9 +39,9 @@ describe("ReviewPage", () => {
       recommendedItem: {
         moduleSlug: "concurrency-juc",
         moduleTitle: "Concurrency JUC",
-        lessonSlug: "aqs-core",
-        lessonTitle: "AQS Core",
-        href: "/learn/concurrency-juc/aqs-core",
+        lessonSlug: "thread-pool-principles",
+        lessonTitle: "Thread Pool Principles",
+        href: "/learn/concurrency-juc/thread-pool-principles",
         updatedAt: "2026-03-26T08:00:00.000Z",
         wrongQuestionCount: 2,
         quizScore: 60,
@@ -57,7 +57,7 @@ describe("ReviewPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /reopen lesson/i })).toHaveAttribute(
       "href",
-      "/learn/concurrency-juc/aqs-core",
+      "/learn/concurrency-juc/thread-pool-principles",
     );
   });
 });

@@ -8,11 +8,11 @@
     "updatedAt": "2026-03-25T08:00:00.000Z"
   },
   {
-    "lessonSlug": "aqs-2",
+    "lessonSlug": "thread-pool-principles",
     "moduleSlug": "concurrency-juc",
     "completed": false,
-    "quizScore": 60,
-    "wrongQuestionIds": ["aqs-2"],
+    "quizScore": null,
+    "wrongQuestionIds": [],
     "updatedAt": "2026-03-26T08:00:00.000Z"
   }
 ]
