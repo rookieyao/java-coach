@@ -112,4 +112,37 @@ describe("HomePage", () => {
     });
     expect(closeProgressServiceMock).toHaveBeenCalled();
   });
+
+  it("prefers the highest-priority review lesson for each module", async () => {
+    getLessonProgressMock.mockReturnValue(undefined);
+    getReviewItemsMock.mockReturnValue([
+      {
+        lessonSlug: buildLessonProgressKey("concurrency-juc", "threadlocal-pitfalls"),
+        moduleSlug: "concurrency-juc",
+        completed: true,
+        quizScore: 85,
+        wrongQuestionIds: ["q2"],
+        updatedAt: "2026-03-26T12:00:00.000Z",
+      },
+      {
+        lessonSlug: buildLessonProgressKey("concurrency-juc", "thread-pool-principles"),
+        moduleSlug: "concurrency-juc",
+        completed: true,
+        quizScore: 60,
+        wrongQuestionIds: [],
+        updatedAt: "2026-03-26T10:00:00.000Z",
+      },
+    ]);
+
+    const { getHomePageData } = await vi.importActual<typeof import("@/lib/queries/home-query")>(
+      "@/lib/queries/home-query",
+    );
+    const data = await getHomePageData();
+    const concurrencyModule = data.modules.find((module) => module.slug === "concurrency-juc");
+
+    expect(concurrencyModule).toMatchObject({
+      nextLessonTitle: "Thread Pool Principles",
+    });
+    expect(closeProgressServiceMock).toHaveBeenCalled();
+  });
 });

@@ -1,5 +1,6 @@
 import { courseManifest } from "@/data/course-manifest";
 import { createProgressService } from "@/lib/progress/progress-service";
+import { sortProgressReviewItems } from "@/lib/queries/review-order";
 import type { ProgressReviewItem } from "@/lib/types/progress";
 
 export interface ReviewPageItem {
@@ -23,10 +24,8 @@ export async function getReviewPageData(): Promise<ReviewPageData> {
   const progressService = createProgressService();
 
   try {
-    const items = progressService
-      .getReviewItems()
+    const items = sortProgressReviewItems(progressService.getReviewItems())
       .map(mapProgressReviewItem)
-      .sort(compareReviewItems);
 
     return {
       items,
@@ -53,29 +52,6 @@ function mapProgressReviewItem(item: ProgressReviewItem): ReviewPageItem {
     quizScore: item.quizScore,
     recommendation: getRecommendation(item),
   };
-}
-
-function compareReviewItems(left: ReviewPageItem, right: ReviewPageItem): number {
-  const leftSeverity = getSeverity(left);
-  const rightSeverity = getSeverity(right);
-
-  if (leftSeverity !== rightSeverity) {
-    return rightSeverity - leftSeverity;
-  }
-
-  return right.updatedAt.localeCompare(left.updatedAt);
-}
-
-function getSeverity(item: ReviewPageItem): number {
-  if (item.quizScore !== null && item.quizScore < 70) {
-    return 2;
-  }
-
-  if (item.wrongQuestionCount > 0) {
-    return 1;
-  }
-
-  return 0;
 }
 
 function getRecommendation(item: ProgressReviewItem): string {

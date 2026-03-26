@@ -1,5 +1,6 @@
 import { courseManifest } from "@/data/course-manifest";
 import { createProgressService } from "@/lib/progress/progress-service";
+import { sortProgressReviewItems } from "@/lib/queries/review-order";
 import type { HomePageData } from "@/lib/types/home-page";
 import type { ProgressService } from "@/lib/progress/progress-service";
 import type { ProgressReviewItem } from "@/lib/types/progress";
@@ -8,7 +9,7 @@ export async function getHomePageData(): Promise<HomePageData> {
   const progressService = createProgressService();
 
   try {
-    const reviewItems = progressService.getReviewItems();
+    const reviewItems = sortProgressReviewItems(progressService.getReviewItems());
 
     const modules = courseManifest.modules.map((module) => {
       const lessonCount = module.lessons.length;
