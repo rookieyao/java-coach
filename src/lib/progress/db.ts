@@ -12,10 +12,16 @@ export function resolveProgressDbPath(
   baseDir: string,
   configuredPath: string | undefined,
 ): string {
-  if (configuredPath && configuredPath.trim().length > 0) {
-    return path.isAbsolute(configuredPath)
-      ? configuredPath
-      : path.resolve(baseDir, configuredPath);
+  const normalizedConfiguredPath = configuredPath?.trim();
+
+  if (normalizedConfiguredPath) {
+    if (isInMemoryConfiguredProgressDb(normalizedConfiguredPath)) {
+      return normalizedConfiguredPath;
+    }
+
+    return path.isAbsolute(normalizedConfiguredPath)
+      ? normalizedConfiguredPath
+      : path.resolve(baseDir, normalizedConfiguredPath);
   }
 
   return path.resolve(baseDir, "data", PROGRESS_DB_FILENAME);
@@ -31,4 +37,8 @@ export function ensureProgressDbDirectory(dbPath: string): void {
 
 export function isInMemoryProgressDb(dbPath: string): boolean {
   return dbPath === ":memory:" || dbPath.startsWith("file::memory:");
+}
+
+function isInMemoryConfiguredProgressDb(configuredPath: string): boolean {
+  return configuredPath === ":memory:" || configuredPath.startsWith("file::memory:");
 }

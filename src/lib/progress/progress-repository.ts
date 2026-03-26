@@ -1,6 +1,11 @@
 import Database from "better-sqlite3";
 
 import { ensureProgressDbDirectory } from "@/lib/progress/db";
+import {
+  initializeProgressSchema,
+  UPSERT_PROGRESS_SQL,
+  toProgressUpsertParams,
+} from "@/lib/progress/progress-schema";
 import type {
   ProgressRecord,
   ProgressRecordInput,
@@ -9,41 +14,6 @@ import type {
 export type {
   ProgressRecordInput,
 } from "@/lib/types/progress";
-
-const CREATE_TABLE_SQL = `
-  CREATE TABLE IF NOT EXISTS lesson_progress (
-    lesson_slug TEXT PRIMARY KEY,
-    module_slug TEXT NOT NULL,
-    completed INTEGER NOT NULL,
-    quiz_score INTEGER,
-    wrong_question_ids TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-  )
-`;
-
-const UPSERT_PROGRESS_SQL = `
-  INSERT INTO lesson_progress (
-    lesson_slug,
-    module_slug,
-    completed,
-    quiz_score,
-    wrong_question_ids,
-    updated_at
-  ) VALUES (
-    @lessonSlug,
-    @moduleSlug,
-    @completed,
-    @quizScore,
-    @wrongQuestionIds,
-    @updatedAt
-  )
-  ON CONFLICT(lesson_slug) DO UPDATE SET
-    module_slug = excluded.module_slug,
-    completed = excluded.completed,
-    quiz_score = excluded.quiz_score,
-    wrong_question_ids = excluded.wrong_question_ids,
-    updated_at = excluded.updated_at
-`;
 
 const SELECT_PROGRESS_BY_LESSON_SQL = `
   SELECT
@@ -102,7 +72,7 @@ export function createProgressRepository(dbPath: string): ProgressRepository {
   ensureProgressDbDirectory(dbPath);
 
   const database = new Database(dbPath);
-  database.exec(CREATE_TABLE_SQL);
+  initializeProgressSchema(database);
 
   const saveProgressStatement = database.prepare(UPSERT_PROGRESS_SQL);
   const getProgressByLessonStatement = database.prepare(SELECT_PROGRESS_BY_LESSON_SQL);
@@ -111,14 +81,7 @@ export function createProgressRepository(dbPath: string): ProgressRepository {
 
   return {
     saveLessonProgress(input) {
-      saveProgressStatement.run({
-        lessonSlug: input.lessonSlug,
-        moduleSlug: input.moduleSlug,
-        completed: input.completed ? 1 : 0,
-        quizScore: input.quizScore,
-        wrongQuestionIds: JSON.stringify(input.wrongQuestionIds),
-        updatedAt: input.updatedAt,
-      });
+      saveProgressStatement.run(toProgressUpsertParams(input));
     },
     getLessonProgress(lessonSlug) {
       const row = getProgressByLessonStatement.get(lessonSlug) as ProgressRow | undefined;
