@@ -6,6 +6,8 @@ import { ProgressOverview } from "@/components/home/progress-overview";
 import { LearningMap } from "@/components/map/learning-map";
 import { getHomePageData } from "@/lib/queries/home-query";
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const data = await getHomePageData();
 

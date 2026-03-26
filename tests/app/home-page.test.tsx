@@ -34,7 +34,7 @@ vi.mock("@/lib/queries/home-query", async (importOriginal) => {
   };
 });
 
-import HomePage from "@/app/page";
+import HomePage, { dynamic } from "@/app/page";
 
 const homePageData: HomePageData = {
   modules: [
@@ -73,6 +73,10 @@ describe("HomePage", () => {
     expect(screen.getByText(/current progress/i)).toBeInTheDocument();
     expect(screen.getByText(/thread pool principles/i)).toBeInTheDocument();
     expect(screen.getByText(/33% complete/i)).toBeInTheDocument();
+  });
+
+  it("is rendered dynamically so progress stays current", () => {
+    expect(dynamic).toBe("force-dynamic");
   });
 
   it("falls back to a legacy lesson slug when module progress is missing", async () => {
