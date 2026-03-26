@@ -3,8 +3,8 @@ export function renderMarkdownToHtml(markdown: string): string {
   const html: string[] = [];
   let paragraphLines: string[] = [];
   let listMode: "ul" | "ol" | null = null;
-  let listItems: string[] = [];
-  let currentListItem = "";
+  let listItems: string[][] = [];
+  let currentListItemLines: string[] = [];
   let codeFence: string | null = null;
   let codeLines: string[] = [];
 
@@ -17,6 +17,15 @@ export function renderMarkdownToHtml(markdown: string): string {
     paragraphLines = [];
   };
 
+  const pushCurrentListItem = () => {
+    if (!listMode || !currentListItemLines.length) {
+      return;
+    }
+
+    listItems.push(currentListItemLines);
+    currentListItemLines = [];
+  };
+
   const flushList = () => {
     if (!listMode) {
       return;
@@ -24,13 +33,12 @@ export function renderMarkdownToHtml(markdown: string): string {
 
     pushCurrentListItem();
     html.push(`<${listMode}>`);
-    for (const line of listItems) {
-      html.push(`<li>${renderInline(line)}</li>`);
+    for (const itemLines of listItems) {
+      html.push(`<li>${renderListItemFragment(itemLines)}</li>`);
     }
     html.push(`</${listMode}>`);
     listItems = [];
     listMode = null;
-    currentListItem = "";
   };
 
   const flushCode = () => {
@@ -38,30 +46,19 @@ export function renderMarkdownToHtml(markdown: string): string {
       return;
     }
 
-    html.push(`<pre><code${codeFence ? ` class="language-${escapeHtml(codeFence)}"` : ""}>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
+    html.push(
+      `<pre><code${codeFence ? ` class="language-${escapeHtml(codeFence)}"` : ""}>${escapeHtml(codeLines.join("\n"))}</code></pre>`,
+    );
     codeFence = null;
     codeLines = [];
   };
 
-  const pushCurrentListItem = () => {
-    if (!listMode) {
-      return;
-    }
-
-    const item = currentListItem.trim();
-    if (!item) {
-      return;
-    }
-
-    listItems.push(item);
-    currentListItem = "";
-  };
-
   for (const rawLine of lines) {
     const line = rawLine.trimEnd();
+    const trimmedLine = rawLine.trimStart();
 
     if (codeFence !== null) {
-      if (line.startsWith("```")) {
+      if (trimmedLine.startsWith("```")) {
         flushCode();
       } else {
         codeLines.push(rawLine);
@@ -70,16 +67,20 @@ export function renderMarkdownToHtml(markdown: string): string {
       continue;
     }
 
-    if (line.startsWith("```")) {
+    if (trimmedLine.startsWith("```")) {
       flushParagraph();
       flushList();
-      codeFence = line.slice(3).trim() || "";
+      codeFence = trimmedLine.slice(3).trim() || "";
       continue;
     }
 
     if (!line.trim()) {
-      flushParagraph();
-      flushList();
+      if (listMode) {
+        currentListItemLines.push("");
+      } else {
+        flushParagraph();
+      }
+
       continue;
     }
 
@@ -98,9 +99,11 @@ export function renderMarkdownToHtml(markdown: string): string {
       if (listMode === "ol") {
         flushList();
       }
-      listMode = "ul";
+      if (!listMode) {
+        listMode = "ul";
+      }
       pushCurrentListItem();
-      currentListItem = unordered[1];
+      currentListItemLines.push(unordered[1]);
       continue;
     }
 
@@ -110,14 +113,16 @@ export function renderMarkdownToHtml(markdown: string): string {
       if (listMode === "ul") {
         flushList();
       }
-      listMode = "ol";
+      if (!listMode) {
+        listMode = "ol";
+      }
       pushCurrentListItem();
-      currentListItem = ordered[1];
+      currentListItemLines.push(ordered[1]);
       continue;
     }
 
     if (listMode) {
-      currentListItem = `${currentListItem} ${line.trim()}`.trim();
+      currentListItemLines.push(line);
       continue;
     }
 
@@ -126,6 +131,67 @@ export function renderMarkdownToHtml(markdown: string): string {
 
   flushParagraph();
   flushList();
+  flushCode();
+
+  return html.join("");
+}
+
+function renderListItemFragment(lines: string[]): string {
+  const html: string[] = [];
+  let paragraphLines: string[] = [];
+  let codeFence: string | null = null;
+  let codeLines: string[] = [];
+
+  const flushParagraph = () => {
+    if (!paragraphLines.length) {
+      return;
+    }
+
+    html.push(`<p>${renderInline(paragraphLines.join(" "))}</p>`);
+    paragraphLines = [];
+  };
+
+  const flushCode = () => {
+    if (codeFence === null) {
+      return;
+    }
+
+    html.push(
+      `<pre><code${codeFence ? ` class="language-${escapeHtml(codeFence)}"` : ""}>${escapeHtml(codeLines.join("\n"))}</code></pre>`,
+    );
+    codeFence = null;
+    codeLines = [];
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trimEnd();
+    const trimmedLine = rawLine.trimStart();
+
+    if (codeFence !== null) {
+      if (trimmedLine.startsWith("```")) {
+        flushCode();
+      } else {
+        codeLines.push(trimmedLine);
+      }
+
+      continue;
+    }
+
+    if (trimmedLine.startsWith("```")) {
+      flushParagraph();
+      codeFence = trimmedLine.slice(3).trim() || "";
+      continue;
+    }
+
+    if (!trimmedLine) {
+      flushParagraph();
+      continue;
+    }
+
+    paragraphLines.push(line.trimStart());
+  }
+
+  flushParagraph();
   flushCode();
 
   return html.join("");

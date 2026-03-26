@@ -81,6 +81,7 @@ function buildSections(body: string): MarkdownSections {
   const rawSections: Partial<Record<MarkdownSectionKey, string[]>> = {};
   let currentKey: MarkdownSectionKey = "concept";
   let currentBuffer: string[] = [];
+  let inCodeFence = false;
   const lines = body.replace(/\r\n?/g, "\n").split("\n");
 
   const flushCurrentBuffer = () => {
@@ -94,6 +95,19 @@ function buildSections(body: string): MarkdownSections {
   };
 
   for (const rawLine of lines) {
+    const trimmedLine = rawLine.trimStart();
+
+    if (trimmedLine.startsWith("```")) {
+      currentBuffer.push(rawLine);
+      inCodeFence = !inCodeFence;
+      continue;
+    }
+
+    if (inCodeFence) {
+      currentBuffer.push(rawLine);
+      continue;
+    }
+
     const heading = rawLine.match(/^(#{1,6})\s+(.*)$/);
     if (!heading) {
       currentBuffer.push(rawLine);

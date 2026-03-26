@@ -23,9 +23,12 @@ describe("buildLessonViewModel", () => {
         "AQS coordinates queued threads.",
         "",
         "## Code Examples:",
-        "```java",
-        "lock.lock();",
-        "```",
+        "- outer list item",
+        "  ```java",
+        "  ## Interview Questions:",
+        "  lock.lock();",
+        "  ```",
+        "  continued line",
         "",
         "## Interview Questions：",
         "- Why use AQS?",
@@ -53,21 +56,27 @@ describe("buildLessonViewModel", () => {
       ]);
       expect(viewModel.sections.concept.markdown).toContain("AQS coordinates queued threads.");
       expect(viewModel.sections.code.markdown).toContain("lock.lock();");
+      expect(viewModel.sections.code.markdown).toContain("## Interview Questions:");
       expect(viewModel.sections.interview.markdown).toContain("Why use AQS?");
+      expect(viewModel.sections.interview.markdown).not.toContain("lock.lock();");
       expect(viewModel.sections.pitfalls.markdown).toContain("Forgetting to release the lock");
       expect(viewModel.sections.practice.markdown).toContain("Review fairness tradeoffs");
-      expect(viewModel.sections.code.html).toContain("lock.lock();");
       expect(viewModel.sections.code.html).toContain("<pre><code");
+      expect(viewModel.sections.code.html).toContain("lock.lock();");
     } finally {
       await fs.unlink(sourcePath).catch(() => undefined);
     }
   });
 
-  it("keeps wrapped list lines in the same list item", () => {
-    const html = renderMarkdownToHtml(["- first line", "  continued line", "- second item"].join("\n"));
+  it("keeps wrapped list lines and fenced code inside the same list item", () => {
+    const html = renderMarkdownToHtml(
+      ["- first line", "  continued line", "  ```js", "  const x = 1;", "  ```", "- second item"].join("\n"),
+    );
 
-    expect(html).toContain("<li>first line continued line</li>");
-    expect(html).toContain("<li>second item</li>");
+    expect(html).toContain("<li>");
+    expect(html).toContain("<pre><code class=\"language-js\">");
+    expect(html).toContain("const x = 1;");
+    expect(html).toContain("first line continued line");
     expect(html.match(/<li>/g)).toHaveLength(2);
   });
 });
