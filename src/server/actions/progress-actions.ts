@@ -1,13 +1,17 @@
 "use server";
 
+import {
+  getLessonQuiz,
+  gradeLessonQuizSubmission,
+  type LessonQuizAnswers,
+} from "../../../data/quizzes";
 import { createProgressService } from "@/lib/progress/progress-service";
+import { buildLessonProgressKey } from "@/lib/queries/lesson-query";
 
 export interface SubmitLessonQuizProgressInput {
   moduleSlug: string;
   lessonSlug: string;
-  score: number;
-  completed: boolean;
-  wrongQuestionIds: string[];
+  answers: LessonQuizAnswers;
 }
 
 export interface SubmitLessonQuizProgressResult {
@@ -20,16 +24,25 @@ export interface SubmitLessonQuizProgressResult {
 export async function submitLessonQuizProgress(
   input: SubmitLessonQuizProgressInput,
 ): Promise<SubmitLessonQuizProgressResult> {
+  const quiz = getLessonQuiz(input.moduleSlug, input.lessonSlug);
+
+  if (!quiz) {
+    throw new Error(
+      `Missing quiz definition for ${input.moduleSlug}/${input.lessonSlug}`,
+    );
+  }
+
+  const grade = gradeLessonQuizSubmission(quiz, input.answers);
   const progressService = createProgressService();
   const savedAt = new Date().toISOString();
 
   try {
     progressService.recordLessonProgress({
-      lessonSlug: input.lessonSlug,
+      lessonSlug: buildLessonProgressKey(input.moduleSlug, input.lessonSlug),
       moduleSlug: input.moduleSlug,
-      completed: input.completed,
-      quizScore: input.score,
-      wrongQuestionIds: input.wrongQuestionIds,
+      completed: grade.completed,
+      quizScore: grade.score,
+      wrongQuestionIds: grade.wrongQuestionIds,
       updatedAt: savedAt,
     });
   } finally {
@@ -37,9 +50,9 @@ export async function submitLessonQuizProgress(
   }
 
   return {
-    completed: input.completed,
-    score: input.score,
+    completed: grade.completed,
+    score: grade.score,
     savedAt,
-    wrongQuestionIds: input.wrongQuestionIds,
+    wrongQuestionIds: grade.wrongQuestionIds,
   };
 }

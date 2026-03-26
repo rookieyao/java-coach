@@ -32,3 +32,44 @@ export const lessonQuizzes: LessonPageQuiz[] = [
     ],
   },
 ];
+
+export type LessonQuizAnswers = Record<string, string>;
+
+export interface LessonQuizGrade {
+  completed: boolean;
+  score: number;
+  wrongQuestionIds: string[];
+}
+
+export function getLessonQuiz(
+  moduleSlug: string,
+  lessonSlug: string,
+): LessonPageQuiz | null {
+  return (
+    lessonQuizzes.find(
+      (quiz) => quiz.moduleSlug === moduleSlug && quiz.lessonSlug === lessonSlug,
+    ) ?? null
+  );
+}
+
+export function gradeLessonQuizSubmission(
+  quiz: LessonPageQuiz,
+  answers: LessonQuizAnswers,
+): LessonQuizGrade {
+  const wrongQuestionIds = quiz.questions
+    .filter((question) => answers[question.id] !== question.correctOptionId)
+    .map((question) => question.id);
+
+  const score =
+    quiz.questions.length === 0
+      ? 0
+      : Math.round(
+          ((quiz.questions.length - wrongQuestionIds.length) / quiz.questions.length) * 100,
+        );
+
+  return {
+    completed: score >= quiz.passingScore,
+    score,
+    wrongQuestionIds,
+  };
+}

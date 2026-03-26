@@ -3,7 +3,7 @@ import { buildLessonViewModel } from "@/lib/content/lesson-builder";
 import { createProgressService } from "@/lib/progress/progress-service";
 import type { MarkdownSectionKey } from "@/lib/content/markdown";
 
-import { lessonQuizzes } from "../../../data/quizzes";
+import { getLessonQuiz } from "../../../data/quizzes";
 
 export interface LessonPageSection {
   id: MarkdownSectionKey;
@@ -54,6 +54,10 @@ export interface LessonPageData {
   };
 }
 
+export function buildLessonProgressKey(moduleSlug: string, lessonSlug: string): string {
+  return `${moduleSlug}::${lessonSlug}`;
+}
+
 export async function getLessonPageData(
   moduleSlug: string,
   lessonSlug: string,
@@ -69,10 +73,10 @@ export async function getLessonPageData(
 
   try {
     const viewModel = await buildLessonViewModel(courseModule, lesson);
-    const progress = progressService.getLessonProgress(lessonSlug);
-    const quiz = lessonQuizzes.find(
-      (item) => item.moduleSlug === moduleSlug && item.lessonSlug === lessonSlug,
-    ) ?? null;
+    const progress = progressService.getLessonProgress(
+      buildLessonProgressKey(moduleSlug, lessonSlug),
+    );
+    const quiz = getLessonQuiz(moduleSlug, lessonSlug);
 
     return {
       module: {

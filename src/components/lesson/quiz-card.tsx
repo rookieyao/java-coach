@@ -65,23 +65,13 @@ export function QuizCard({
   );
 
   const onSubmit = () => {
-    const wrongQuestionIds = quiz.questions
-      .filter((question) => answers[question.id] !== question.correctOptionId)
-      .map((question) => question.id);
-    const score = Math.round(
-      ((quiz.questions.length - wrongQuestionIds.length) / quiz.questions.length) * 100,
-    );
-    const completed = score >= quiz.passingScore;
-
     setIsSubmitting(true);
     startTransition(async () => {
       try {
         const nextResult = await submitQuiz({
           moduleSlug,
           lessonSlug,
-          score,
-          completed,
-          wrongQuestionIds,
+          answers,
         });
 
         setResult(nextResult);
