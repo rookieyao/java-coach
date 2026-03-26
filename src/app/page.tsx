@@ -1,10 +1,19 @@
 import React from "react";
 
+import { AppShell } from "@/components/layout/app-shell";
+import { Hero } from "@/components/home/hero";
+import { ProgressOverview } from "@/components/home/progress-overview";
+import { LearningMap } from "@/components/map/learning-map";
+import { getHomePageData } from "@/lib/queries/home-query";
+
 export default async function HomePage() {
+  const data = await getHomePageData();
+
   return (
-    <main>
-      <h1>Java Learning Path</h1>
-      <p>Progressive lessons for JVM, concurrency, Spring, and more.</p>
-    </main>
+    <AppShell>
+      <Hero progress={data.progress} />
+      <ProgressOverview progress={data.progress} />
+      <LearningMap modules={data.modules} />
+    </AppShell>
   );
 }
