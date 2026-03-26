@@ -1,0 +1,180 @@
+export function renderMarkdownToHtml(markdown: string): string {
+  const lines = normalizeNewlines(markdown).split("\n");
+  const html: string[] = [];
+  let paragraphLines: string[] = [];
+  let listMode: "ul" | "ol" | null = null;
+  let listItems: string[] = [];
+  let codeFence: string | null = null;
+  let codeLines: string[] = [];
+
+  const flushParagraph = () => {
+    if (!paragraphLines.length) {
+      return;
+    }
+
+    html.push(`<p>${renderInline(paragraphLines.join(" "))}</p>`);
+    paragraphLines = [];
+  };
+
+  const flushList = () => {
+    if (!listMode) {
+      return;
+    }
+
+    html.push(`<${listMode}>`);
+    for (const line of listItems) {
+      html.push(`<li>${renderInline(line)}</li>`);
+    }
+    html.push(`</${listMode}>`);
+    listItems = [];
+    listMode = null;
+  };
+
+  const flushCode = () => {
+    if (codeFence === null) {
+      return;
+    }
+
+    html.push(`<pre><code${codeFence ? ` class="language-${escapeHtml(codeFence)}"` : ""}>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
+    codeFence = null;
+    codeLines = [];
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trimEnd();
+
+    if (codeFence !== null) {
+      if (line.startsWith("```")) {
+        flushCode();
+      } else {
+        codeLines.push(rawLine);
+      }
+
+      continue;
+    }
+
+    if (line.startsWith("```")) {
+      flushParagraph();
+      flushList();
+      codeFence = line.slice(3).trim() || "";
+      continue;
+    }
+
+    if (!line.trim()) {
+      flushParagraph();
+      flushList();
+      continue;
+    }
+
+    const heading = line.match(/^(#{1,6})\s+(.*)$/);
+    if (heading) {
+      flushParagraph();
+      flushList();
+      const level = heading[1].length;
+      html.push(`<h${level}>${renderInline(heading[2])}</h${level}>`);
+      continue;
+    }
+
+    const unordered = line.match(/^[-*+]\s+(.*)$/);
+    if (unordered) {
+      flushParagraph();
+      if (listMode === "ol") {
+        flushList();
+      }
+      listMode = "ul";
+      listItems.push(unordered[1]);
+      continue;
+    }
+
+    const ordered = line.match(/^\d+\.\s+(.*)$/);
+    if (ordered) {
+      flushParagraph();
+      if (listMode === "ul") {
+        flushList();
+      }
+      listMode = "ol";
+      listItems.push(ordered[1]);
+      continue;
+    }
+
+    if (listMode) {
+      listItems.push(line);
+      continue;
+    }
+
+    paragraphLines.push(line);
+  }
+
+  flushParagraph();
+  flushList();
+  flushCode();
+
+  return html.join("");
+}
+
+function normalizeNewlines(value: string): string {
+  return value.replace(/\r\n?/g, "\n");
+}
+
+function renderInline(value: string): string {
+  let output = escapeHtml(value);
+
+  output = output.replace(/\[(.+?)\]\((.+?)\)/g, (_, text: string, href: string) => {
+    return `<a href="${escapeAttribute(href)}">${text}</a>`;
+  });
+  output = output.replace(/`([^`]+)`/g, "<code>$1</code>");
+  output = output.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  output = output.replace(/\*(.+?)\*/g, "<em>$1</em>");
+  output = output.replace(/~~(.+?)~~/g, "<del>$1</del>");
+
+  return output;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function escapeAttribute(value: string): string {
+  return escapeHtml(value).replace(/`/g, "&#96;");
+}
+
+export function stripMarkdown(markdown: string): string {
+  return normalizeNewlines(markdown)
+    .replace(/^\s*---[\s\S]*?---\s*/, "")
+    .replace(/^(#{1,6})\s+/gm, "")
+    .replace(/(\*\*|__|`|~~)/g, "")
+    .replace(/!\[(.*?)\]\((.*?)\)/g, "$1")
+    .replace(/\[(.*?)\]\((.*?)\)/g, "$1")
+    .replace(/^[-*+]\s+/gm, "")
+    .replace(/^\d+\.\s+/gm, "")
+    .replace(/\n{2,}/g, " ")
+    .trim();
+}
+
+export type MarkdownSectionKey =
+  | "concept"
+  | "visual"
+  | "code"
+  | "interview"
+  | "practice"
+  | "pitfalls";
+
+export interface MarkdownSection {
+  html: string;
+  markdown: string;
+}
+
+export type MarkdownSections = Partial<Record<MarkdownSectionKey, MarkdownSection>>;
+
+export function createEmptyMarkdownSections(): MarkdownSections {
+  return {};
+}
+
+export function isMarkdownSectionTag(value: string): value is MarkdownSectionKey {
+  return ["concept", "visual", "code", "interview", "practice", "pitfalls"].includes(value);
+}
