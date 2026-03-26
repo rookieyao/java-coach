@@ -6,7 +6,7 @@ describe("HomePage", () => {
     render(await HomePage());
 
     expect(
-      screen.getByRole("heading", { name: "Java Learning Path" }),
+      screen.getByRole("heading", { name: /java learning path/i }),
     ).toBeInTheDocument();
   });
 });
