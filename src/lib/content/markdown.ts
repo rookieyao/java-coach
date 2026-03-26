@@ -4,6 +4,7 @@ export function renderMarkdownToHtml(markdown: string): string {
   let paragraphLines: string[] = [];
   let listMode: "ul" | "ol" | null = null;
   let listItems: string[] = [];
+  let currentListItem = "";
   let codeFence: string | null = null;
   let codeLines: string[] = [];
 
@@ -21,6 +22,7 @@ export function renderMarkdownToHtml(markdown: string): string {
       return;
     }
 
+    pushCurrentListItem();
     html.push(`<${listMode}>`);
     for (const line of listItems) {
       html.push(`<li>${renderInline(line)}</li>`);
@@ -28,6 +30,7 @@ export function renderMarkdownToHtml(markdown: string): string {
     html.push(`</${listMode}>`);
     listItems = [];
     listMode = null;
+    currentListItem = "";
   };
 
   const flushCode = () => {
@@ -38,6 +41,20 @@ export function renderMarkdownToHtml(markdown: string): string {
     html.push(`<pre><code${codeFence ? ` class="language-${escapeHtml(codeFence)}"` : ""}>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
     codeFence = null;
     codeLines = [];
+  };
+
+  const pushCurrentListItem = () => {
+    if (!listMode) {
+      return;
+    }
+
+    const item = currentListItem.trim();
+    if (!item) {
+      return;
+    }
+
+    listItems.push(item);
+    currentListItem = "";
   };
 
   for (const rawLine of lines) {
@@ -82,7 +99,8 @@ export function renderMarkdownToHtml(markdown: string): string {
         flushList();
       }
       listMode = "ul";
-      listItems.push(unordered[1]);
+      pushCurrentListItem();
+      currentListItem = unordered[1];
       continue;
     }
 
@@ -93,12 +111,13 @@ export function renderMarkdownToHtml(markdown: string): string {
         flushList();
       }
       listMode = "ol";
-      listItems.push(ordered[1]);
+      pushCurrentListItem();
+      currentListItem = ordered[1];
       continue;
     }
 
     if (listMode) {
-      listItems.push(line);
+      currentListItem = `${currentListItem} ${line.trim()}`.trim();
       continue;
     }
 

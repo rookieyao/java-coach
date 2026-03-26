@@ -33,7 +33,7 @@ export async function buildLessonViewModel(
   const sourceMarkdown = await loadObsidianMarkdown(lesson.sourcePath);
   const { frontmatter, body } = parseFrontmatter(sourceMarkdown);
   const sections = buildSections(body);
-  const title = normalizeLessonTitle(frontmatter.title?.trim() || lesson.title, body);
+  const title = frontmatter.title?.trim() || lesson.title;
   const summary =
     frontmatter.summary?.trim() ||
     extractSummary(body, sections.concept.markdown) ||
@@ -139,47 +139,29 @@ function toMarkdownSection(markdown: string): MarkdownSection {
 }
 
 function mapHeadingToSectionKey(value: string): MarkdownSectionKey | null {
-  const normalized = value.toLowerCase();
-  if (
-    normalized.includes("concept") ||
-    normalized.includes("overview") ||
-    normalized.includes("mechanic") ||
-    normalized.includes("principle") ||
-    value.includes("\u6982\u5ff5") ||
-    value.includes("\u539f\u7406") ||
-    value.includes("\u6838\u5fc3")
-  ) {
+  const normalized = normalizeHeadingLabel(value);
+
+  if (SECTION_HEADING_ALIASES.concept.has(normalized)) {
     return "concept";
   }
 
-  if (normalized.includes("visual") || normalized.includes("diagram") || value.includes("\u56fe")) {
+  if (SECTION_HEADING_ALIASES.visual.has(normalized)) {
     return "visual";
   }
 
-  if (normalized.includes("code") || normalized.includes("example") || value.includes("\u4ee3\u7801")) {
+  if (SECTION_HEADING_ALIASES.code.has(normalized)) {
     return "code";
   }
 
-  if (normalized.includes("interview") || value.includes("\u9762\u8bd5")) {
+  if (SECTION_HEADING_ALIASES.interview.has(normalized)) {
     return "interview";
   }
 
-  if (
-    normalized.includes("practice") ||
-    normalized.includes("engineering") ||
-    normalized.includes("application") ||
-    value.includes("\u5b9e\u8df5") ||
-    value.includes("\u5e94\u7528")
-  ) {
+  if (SECTION_HEADING_ALIASES.practice.has(normalized)) {
     return "practice";
   }
 
-  if (
-    normalized.includes("pitfall") ||
-    normalized.includes("common") ||
-    value.includes("\u5751") ||
-    value.includes("\u6ce8\u610f")
-  ) {
+  if (SECTION_HEADING_ALIASES.pitfalls.has(normalized)) {
     return "pitfalls";
   }
 
@@ -210,24 +192,19 @@ function extractSummary(body: string, conceptMarkdown: string): string {
   return stripMarkdown(paragraph.join(" ")).trim();
 }
 
-function normalizeLessonTitle(baseTitle: string, body: string): string {
-  const normalizedBaseTitle = baseTitle.trim();
-  if (
-    /core$/i.test(normalizedBaseTitle) &&
-    /(mechanic|mechanism|principle|\u539f\u7406|\u673a\u5236)/i.test(body) &&
-    !/mechanics$/i.test(normalizedBaseTitle)
-  ) {
-    return `${normalizedBaseTitle} Mechanics`;
-  }
-
-  return normalizedBaseTitle || extractFirstHeading(body) || "Untitled";
+function normalizeHeadingLabel(value: string): string {
+  return value
+    .replace(/^\s*(?:\d+[\.\)]|[一二三四五六七八九十]+[、\.])\s*/, "")
+    .replace(/^[#>\-\s]+/, "")
+    .trim()
+    .toLowerCase();
 }
 
-function extractFirstHeading(body: string): string | null {
-  const match = body.match(/^(#{1,6})\s+(.*)$/m);
-  if (!match) {
-    return null;
-  }
-
-  return stripMarkdown(match[2]).trim() || null;
-}
+const SECTION_HEADING_ALIASES: Record<MarkdownSectionKey, Set<string>> = {
+  concept: new Set(["concept", "concepts", "overview", "introduction", "概念", "原理", "核心概念"]),
+  visual: new Set(["visual", "diagram", "visualization", "图", "图示", "示意图"]),
+  code: new Set(["code", "code example", "example", "代码", "示例"]),
+  interview: new Set(["interview", "interview perspective", "面试", "面试视角"]),
+  practice: new Set(["practice", "engineering practice", "应用", "实践"]),
+  pitfalls: new Set(["pitfall", "pitfalls", "common pitfalls", "注意事项", "坑点"]),
+};

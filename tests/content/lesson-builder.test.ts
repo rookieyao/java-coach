@@ -10,12 +10,18 @@ describe("buildLessonViewModel", () => {
       courseManifest.modules[1]!.lessons[0]!,
     );
 
-    expect(lesson.title).toBe("AQS Core Mechanics");
+    expect(lesson.title).toBe("AQS Core");
+    expect(Object.keys(lesson.sections)).toEqual([
+      "concept",
+      "visual",
+      "code",
+      "interview",
+      "practice",
+      "pitfalls",
+    ]);
+    expect(lesson.sections.concept.markdown.length).toBeGreaterThan(0);
+    expect(lesson.sections.concept.html.length).toBeGreaterThan(0);
+    expect(lesson.sections.concept.markdown).toContain("AQS");
     expect(lesson.sections.concept.html).toContain("AQS");
-    expect(lesson.sections.visual).toBeDefined();
-    expect(lesson.sections.code).toBeDefined();
-    expect(lesson.sections.interview).toBeDefined();
-    expect(lesson.sections.practice).toBeDefined();
-    expect(lesson.sections.pitfalls).toBeDefined();
   });
 });
