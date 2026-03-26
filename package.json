@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node -e \"const { spawnSync } = require('child_process'); const path = require('path'); const nextPkg = require.resolve('next/package.json'); const nextBin = path.join(path.dirname(nextPkg), 'dist', 'bin', 'next'); const result = spawnSync(process.execPath, [nextBin, 'build'], { stdio: 'inherit', env: { ...process.env, npm_config_registry: 'https://registry.npmjs.org/' } }); process.exit(result.status ?? 1);\"",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint src tests --ext .ts,.tsx,.js,.jsx --max-warnings=0",
     "test": "vitest run",

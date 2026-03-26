@@ -7,6 +7,8 @@ import { QuizCard } from "@/components/lesson/quiz-card";
 import { getLessonPageData } from "@/lib/queries/lesson-query";
 import { submitLessonQuizProgress } from "@/server/actions/progress-actions";
 
+export const dynamic = "force-dynamic";
+
 interface LessonPageProps {
   params: Promise<{
     moduleSlug: string;

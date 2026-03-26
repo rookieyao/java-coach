@@ -10,7 +10,7 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${PORT}`,
   },
   webServer: {
-    command: `cmd /c npm run dev -- --hostname 127.0.0.1 --port ${PORT}`,
+    command: `cmd /c "npm run build && npm run start -- --hostname 127.0.0.1 --port ${PORT}"`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: false,
     timeout: 120_000,

@@ -1,7 +1,7 @@
 import { courseManifest } from "@/data/course-manifest";
 import { createProgressService } from "@/lib/progress/progress-service";
-import { getLessonProgressWithLegacyFallback } from "@/lib/queries/lesson-query";
 import type { HomePageData } from "@/lib/types/home-page";
+import type { ProgressService } from "@/lib/progress/progress-service";
 import type { ProgressReviewItem } from "@/lib/types/progress";
 
 export async function getHomePageData(): Promise<HomePageData> {
@@ -86,6 +86,31 @@ function findModuleReviewItem(
   moduleSlug: string,
 ): ProgressReviewItem | undefined {
   return reviewItems.find((item) => item.moduleSlug === moduleSlug);
+}
+
+function buildLessonProgressKey(moduleSlug: string, lessonSlug: string): string {
+  return `${moduleSlug}::${lessonSlug}`;
+}
+
+function getLessonProgressWithLegacyFallback(
+  progressService: Pick<ProgressService, "getLessonProgress">,
+  moduleSlug: string,
+  lessonSlug: string,
+) {
+  const compositeKey = buildLessonProgressKey(moduleSlug, lessonSlug);
+  const progress = progressService.getLessonProgress(compositeKey);
+
+  if (progress || lessonSlug === compositeKey) {
+    return progress;
+  }
+
+  const legacyProgress = progressService.getLessonProgress(lessonSlug);
+
+  if (legacyProgress?.moduleSlug !== moduleSlug) {
+    return undefined;
+  }
+
+  return legacyProgress;
 }
 
 function getReviewLessonTitle(

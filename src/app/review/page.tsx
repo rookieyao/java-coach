@@ -5,6 +5,8 @@ import { AppShell } from "@/components/layout/app-shell";
 import { ReviewList } from "@/components/review/review-list";
 import { getReviewPageData } from "@/lib/queries/review-query";
 
+export const dynamic = "force-dynamic";
+
 const heroStyle: CSSProperties = {
   padding: "28px 32px",
   borderRadius: "24px",
