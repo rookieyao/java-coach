@@ -1,7 +1,7 @@
 import React from "react";
 import type { CSSProperties } from "react";
 
-import type { HomePageModule } from "@/lib/queries/home-query";
+import type { HomePageModule } from "@/lib/types/home-page";
 
 const cardStyle: CSSProperties = {
   padding: "22px",

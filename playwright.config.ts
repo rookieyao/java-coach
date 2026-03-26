@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 3000;
+const PORT = 3105;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -12,7 +12,7 @@ export default defineConfig({
   webServer: {
     command: `cmd /c npm run dev -- --hostname 127.0.0.1 --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

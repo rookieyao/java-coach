@@ -1,27 +1,6 @@
 import { courseManifest } from "@/data/course-manifest";
 import { createProgressService } from "@/lib/progress/progress-service";
-
-export interface HomePageModule {
-  slug: string;
-  title: string;
-  label: string;
-  lessonCount: number;
-  completedLessons: number;
-  nextLessonTitle: string | null;
-}
-
-export interface HomePageProgressSummary {
-  moduleCount: number;
-  totalLessons: number;
-  completedLessons: number;
-  reviewCount: number;
-  completionPercent: number;
-}
-
-export interface HomePageData {
-  modules: HomePageModule[];
-  progress: HomePageProgressSummary;
-}
+import type { HomePageData } from "@/lib/types/home-page";
 
 export async function getHomePageData(): Promise<HomePageData> {
   const progressService = createProgressService();

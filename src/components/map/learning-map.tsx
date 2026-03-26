@@ -1,8 +1,8 @@
 import React from "react";
 import type { CSSProperties } from "react";
 
-import type { HomePageModule } from "@/lib/queries/home-query";
 import { ModuleCard } from "@/components/map/module-card";
+import type { HomePageModule } from "@/lib/types/home-page";
 
 const sectionStyle: CSSProperties = {
   marginTop: "24px",
