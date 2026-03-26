@@ -169,10 +169,25 @@ export interface MarkdownSection {
   markdown: string;
 }
 
-export type MarkdownSections = Partial<Record<MarkdownSectionKey, MarkdownSection>>;
+export type MarkdownSections = Record<MarkdownSectionKey, MarkdownSection>;
+
+function createEmptyMarkdownSection(): MarkdownSection {
+  return {
+    html: "",
+    markdown: "",
+  };
+}
 
 export function createEmptyMarkdownSections(): MarkdownSections {
-  return {};
+  const emptySection = createEmptyMarkdownSection();
+  return {
+    concept: { ...emptySection },
+    visual: { ...emptySection },
+    code: { ...emptySection },
+    interview: { ...emptySection },
+    practice: { ...emptySection },
+    pitfalls: { ...emptySection },
+  };
 }
 
 export function isMarkdownSectionTag(value: string): value is MarkdownSectionKey {

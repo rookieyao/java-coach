@@ -36,7 +36,7 @@ export async function buildLessonViewModel(
   const title = normalizeLessonTitle(frontmatter.title?.trim() || lesson.title, body);
   const summary =
     frontmatter.summary?.trim() ||
-    extractSummary(body, sections.concept?.markdown ?? "") ||
+    extractSummary(body, sections.concept.markdown) ||
     lesson.title;
 
   return {

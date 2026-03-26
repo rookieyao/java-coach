@@ -12,5 +12,10 @@ describe("buildLessonViewModel", () => {
 
     expect(lesson.title).toBe("AQS Core Mechanics");
     expect(lesson.sections.concept.html).toContain("AQS");
+    expect(lesson.sections.visual).toBeDefined();
+    expect(lesson.sections.code).toBeDefined();
+    expect(lesson.sections.interview).toBeDefined();
+    expect(lesson.sections.practice).toBeDefined();
+    expect(lesson.sections.pitfalls).toBeDefined();
   });
 });
