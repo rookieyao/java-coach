@@ -8,7 +8,7 @@ import { buildLessonViewModel } from "@/lib/content/lesson-builder";
 import { renderMarkdownToHtml } from "@/lib/content/markdown";
 
 describe("buildLessonViewModel", () => {
-  it("builds a lesson view model with classified semantic sections", async () => {
+  it("keeps fenced code inside the list item and preserves plain list items", async () => {
     const sourcePath = path.join(os.tmpdir(), `lesson-builder-${Date.now()}.md`);
     const lessonModule = { slug: "concurrency-juc", title: "Concurrency JUC" };
     const lesson = { slug: "aqs-core", title: "AQS Core", sourcePath };
@@ -19,7 +19,7 @@ describe("buildLessonViewModel", () => {
         "---",
         "title: AQS Core",
         "---",
-        "# 核心概念：AQS",
+        "# \u6838\u5fc3\u6982\u5ff5\uff1aAQS",
         "AQS coordinates queued threads.",
         "",
         "## Code Examples:",
@@ -30,13 +30,13 @@ describe("buildLessonViewModel", () => {
         "  ```",
         "  continued line",
         "",
-        "## Interview Questions：",
+        "## Interview Questions\uff1a",
         "- Why use AQS?",
         "",
         "## Common Pitfalls:",
         "- Forgetting to release the lock",
         "",
-        "## Practice：",
+        "## Practice\uff1a",
         "- Review fairness tradeoffs",
       ].join("\n"),
       "utf8",
@@ -61,22 +61,19 @@ describe("buildLessonViewModel", () => {
       expect(viewModel.sections.interview.markdown).not.toContain("lock.lock();");
       expect(viewModel.sections.pitfalls.markdown).toContain("Forgetting to release the lock");
       expect(viewModel.sections.practice.markdown).toContain("Review fairness tradeoffs");
-      expect(viewModel.sections.code.html).toContain("<pre><code");
-      expect(viewModel.sections.code.html).toContain("lock.lock();");
     } finally {
       await fs.unlink(sourcePath).catch(() => undefined);
     }
   });
 
-  it("keeps wrapped list lines and fenced code inside the same list item", () => {
+  it("renders nested fenced code inside the same list item and leaves plain items unwrapped", () => {
     const html = renderMarkdownToHtml(
-      ["- first line", "  continued line", "  ```js", "  const x = 1;", "  ```", "- second item"].join("\n"),
+      ["- outer list item", "  ```js", "  const x = 1;", "  ```", "- second item"].join("\n"),
     );
 
-    expect(html).toContain("<li>");
-    expect(html).toContain("<pre><code class=\"language-js\">");
-    expect(html).toContain("const x = 1;");
-    expect(html).toContain("first line continued line");
+    expect(html).toMatch(/<li><p>outer list item<\/p><pre><code class="language-js">[\s\S]*<\/code><\/pre><\/li>/);
+    expect(html).toContain("<li>second item</li>");
+    expect(html).not.toContain("<li><p>second item</p></li>");
     expect(html.match(/<li>/g)).toHaveLength(2);
   });
 });

@@ -57,6 +57,20 @@ export function renderMarkdownToHtml(markdown: string): string {
     const line = rawLine.trimEnd();
     const trimmedLine = rawLine.trimStart();
 
+    if (listMode) {
+      const unordered = line.match(/^[-*+]\s+(.*)$/);
+      const ordered = line.match(/^\d+\.\s+(.*)$/);
+
+      if (unordered || ordered) {
+        pushCurrentListItem();
+        currentListItemLines.push((unordered ?? ordered)![1]);
+        continue;
+      }
+
+      currentListItemLines.push(rawLine);
+      continue;
+    }
+
     if (codeFence !== null) {
       if (trimmedLine.startsWith("```")) {
         flushCode();
@@ -75,12 +89,7 @@ export function renderMarkdownToHtml(markdown: string): string {
     }
 
     if (!line.trim()) {
-      if (listMode) {
-        currentListItemLines.push("");
-      } else {
-        flushParagraph();
-      }
-
+      flushParagraph();
       continue;
     }
 
@@ -121,11 +130,6 @@ export function renderMarkdownToHtml(markdown: string): string {
       continue;
     }
 
-    if (listMode) {
-      currentListItemLines.push(line);
-      continue;
-    }
-
     paragraphLines.push(line);
   }
 
@@ -137,6 +141,10 @@ export function renderMarkdownToHtml(markdown: string): string {
 }
 
 function renderListItemFragment(lines: string[]): string {
+  if (lines.length === 1) {
+    return renderInline(lines[0]!.trim());
+  }
+
   const html: string[] = [];
   let paragraphLines: string[] = [];
   let codeFence: string | null = null;
@@ -183,12 +191,12 @@ function renderListItemFragment(lines: string[]): string {
       continue;
     }
 
-    if (!trimmedLine) {
+    if (!line.trim()) {
       flushParagraph();
       continue;
     }
 
-    paragraphLines.push(line.trimStart());
+    paragraphLines.push(trimmedLine);
   }
 
   flushParagraph();
