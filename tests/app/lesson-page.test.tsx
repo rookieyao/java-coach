@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
+import { getClientLessonQuiz } from "../../data/quizzes";
 import type { LessonPageData } from "@/lib/queries/lesson-query";
 
 const { getLessonPageDataMock, recordLessonProgressMock, closeProgressServiceMock } = vi.hoisted(
@@ -60,8 +61,6 @@ const lessonPageData: LessonPageData = {
       {
         id: "aqs-state",
         prompt: "What is the primary role of AQS state management?",
-        correctOptionId: "b",
-        explanation: "AQS coordinates shared state.",
         options: [
           { id: "a", label: "A", text: "Wrong" },
           { id: "b", label: "B", text: "Right" },
@@ -106,6 +105,18 @@ describe("LessonPage", () => {
       "concurrency-juc::shared-lesson",
     );
     expect(buildLessonProgressKey("jvm", "shared-lesson")).toBe("jvm::shared-lesson");
+  });
+
+  it("returns a sanitized client quiz model without the answer key", () => {
+    const quiz = getClientLessonQuiz("concurrency-juc", "aqs-core");
+
+    expect(quiz).toMatchObject({
+      moduleSlug: "concurrency-juc",
+      lessonSlug: "aqs-core",
+      title: "AQS Checkpoint Quiz",
+    });
+    expect(quiz?.questions[0]).not.toHaveProperty("correctOptionId");
+    expect(quiz?.questions[0]).not.toHaveProperty("explanation");
   });
 
   it("grades quiz submissions on the server and persists authoritative results", async () => {

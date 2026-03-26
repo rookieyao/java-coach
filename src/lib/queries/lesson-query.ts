@@ -2,8 +2,13 @@ import { courseManifest } from "@/data/course-manifest";
 import { buildLessonViewModel } from "@/lib/content/lesson-builder";
 import { createProgressService } from "@/lib/progress/progress-service";
 import type { MarkdownSectionKey } from "@/lib/content/markdown";
+import type {
+  ClientLessonQuiz,
+  ClientLessonQuizQuestion,
+  LessonQuizOption,
+} from "../../../data/quizzes";
 
-import { getLessonQuiz } from "../../../data/quizzes";
+import { getClientLessonQuiz } from "../../../data/quizzes";
 
 export interface LessonPageSection {
   id: MarkdownSectionKey;
@@ -12,27 +17,9 @@ export interface LessonPageSection {
   markdown: string;
 }
 
-export interface LessonPageQuizOption {
-  id: string;
-  label: string;
-  text: string;
-}
-
-export interface LessonPageQuizQuestion {
-  id: string;
-  prompt: string;
-  options: LessonPageQuizOption[];
-  correctOptionId: string;
-  explanation: string;
-}
-
-export interface LessonPageQuiz {
-  moduleSlug: string;
-  lessonSlug: string;
-  title: string;
-  passingScore: number;
-  questions: LessonPageQuizQuestion[];
-}
+export type LessonPageQuizOption = LessonQuizOption;
+export type LessonPageQuizQuestion = ClientLessonQuizQuestion;
+export type LessonPageQuiz = ClientLessonQuiz;
 
 export interface LessonPageData {
   module: {
@@ -76,7 +63,7 @@ export async function getLessonPageData(
     const progress = progressService.getLessonProgress(
       buildLessonProgressKey(moduleSlug, lessonSlug),
     );
-    const quiz = getLessonQuiz(moduleSlug, lessonSlug);
+    const quiz = getClientLessonQuiz(moduleSlug, lessonSlug);
 
     return {
       module: {

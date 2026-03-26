@@ -1,6 +1,33 @@
-import type { LessonPageQuiz } from "@/lib/queries/lesson-query";
+export interface LessonQuizOption {
+  id: string;
+  label: string;
+  text: string;
+}
 
-export const lessonQuizzes: LessonPageQuiz[] = [
+export interface ClientLessonQuizQuestion {
+  id: string;
+  prompt: string;
+  options: LessonQuizOption[];
+}
+
+export interface ClientLessonQuiz {
+  moduleSlug: string;
+  lessonSlug: string;
+  title: string;
+  passingScore: number;
+  questions: ClientLessonQuizQuestion[];
+}
+
+export interface ServerLessonQuizQuestion extends ClientLessonQuizQuestion {
+  correctOptionId: string;
+  explanation: string;
+}
+
+export interface ServerLessonQuiz extends Omit<ClientLessonQuiz, "questions"> {
+  questions: ServerLessonQuizQuestion[];
+}
+
+export const lessonQuizzes: ServerLessonQuiz[] = [
   {
     moduleSlug: "concurrency-juc",
     lessonSlug: "aqs-core",
@@ -44,7 +71,7 @@ export interface LessonQuizGrade {
 export function getLessonQuiz(
   moduleSlug: string,
   lessonSlug: string,
-): LessonPageQuiz | null {
+): ServerLessonQuiz | null {
   return (
     lessonQuizzes.find(
       (quiz) => quiz.moduleSlug === moduleSlug && quiz.lessonSlug === lessonSlug,
@@ -52,8 +79,31 @@ export function getLessonQuiz(
   );
 }
 
+export function getClientLessonQuiz(
+  moduleSlug: string,
+  lessonSlug: string,
+): ClientLessonQuiz | null {
+  const quiz = getLessonQuiz(moduleSlug, lessonSlug);
+
+  if (!quiz) {
+    return null;
+  }
+
+  return {
+    moduleSlug: quiz.moduleSlug,
+    lessonSlug: quiz.lessonSlug,
+    title: quiz.title,
+    passingScore: quiz.passingScore,
+    questions: quiz.questions.map((question) => ({
+      id: question.id,
+      prompt: question.prompt,
+      options: question.options,
+    })),
+  };
+}
+
 export function gradeLessonQuizSubmission(
-  quiz: LessonPageQuiz,
+  quiz: ServerLessonQuiz,
   answers: LessonQuizAnswers,
 ): LessonQuizGrade {
   const wrongQuestionIds = quiz.questions
