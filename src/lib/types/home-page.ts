@@ -5,6 +5,7 @@ export interface HomePageModule {
   lessonCount: number;
   completedLessons: number;
   nextLessonTitle: string | null;
+  nextLessonHref: string;
 }
 
 export interface HomePageProgressSummary {

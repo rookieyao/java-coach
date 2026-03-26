@@ -45,6 +45,7 @@ const homePageData: HomePageData = {
       lessonCount: 3,
       completedLessons: 1,
       nextLessonTitle: "Thread Pool Principles",
+      nextLessonHref: "/learn/concurrency-juc/thread-pool-principles",
     },
   ],
   progress: {
@@ -71,8 +72,10 @@ describe("HomePage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/concurrency \/ juc/i)).toBeInTheDocument();
     expect(screen.getByText(/current progress/i)).toBeInTheDocument();
-    expect(screen.getByText(/thread pool principles/i)).toBeInTheDocument();
     expect(screen.getByText(/33% complete/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /continue to thread pool principles/i }),
+    ).toHaveAttribute("href", "/learn/concurrency-juc/thread-pool-principles");
   });
 
   it("is rendered dynamically so progress stays current", () => {

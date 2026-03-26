@@ -31,6 +31,19 @@ const bodyStyle: CSSProperties = {
   minHeight: "3em",
 };
 
+const linkStyle: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  alignSelf: "flex-start",
+  marginTop: "14px",
+  padding: "10px 14px",
+  borderRadius: "999px",
+  background: "rgba(36, 87, 255, 0.1)",
+  color: "var(--accent)",
+  fontWeight: 700,
+  textDecoration: "none",
+};
+
 const trackStyle: CSSProperties = {
   marginTop: "18px",
   height: "10px",
@@ -63,6 +76,10 @@ export function ModuleCard({ module }: ModuleCardProps) {
     module.lessonCount === 0
       ? 0
       : Math.round((module.completedLessons / module.lessonCount) * 100);
+  const continueLabel =
+    module.nextLessonTitle === null
+      ? "Review from start"
+      : `Continue to ${module.nextLessonTitle}`;
 
   return (
     <article style={cardStyle}>
@@ -73,6 +90,9 @@ export function ModuleCard({ module }: ModuleCardProps) {
           ? "All lessons completed."
           : `Up next: ${module.nextLessonTitle}`}
       </p>
+      <a href={module.nextLessonHref} style={linkStyle}>
+        {continueLabel}
+      </a>
       <div aria-hidden="true" style={trackStyle}>
         <div style={{ ...fillBaseStyle, width: `${completionPercent}%` }} />
       </div>

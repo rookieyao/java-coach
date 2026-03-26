@@ -15,7 +15,9 @@ export async function getHomePageData(): Promise<HomePageData> {
       const lessonCount = module.lessons.length;
       let completedLessons = 0;
       const reviewItem = findModuleReviewItem(reviewItems, module.slug);
-      let nextLessonTitle: string | null = getReviewLessonTitle(reviewItem, module.slug);
+      let nextLessonSlug: string | null = getReviewLessonSlug(reviewItem, module.slug);
+      let nextLessonTitle: string | null =
+        nextLessonSlug === null ? null : getReviewLessonTitle(reviewItem, module.slug);
 
       for (const lesson of module.lessons) {
         const progress = getLessonProgressWithLegacyFallback(
@@ -29,9 +31,14 @@ export async function getHomePageData(): Promise<HomePageData> {
           continue;
         }
 
-        if (nextLessonTitle === null) {
+        if (nextLessonSlug === null) {
+          nextLessonSlug = lesson.slug;
           nextLessonTitle = lesson.title;
         }
+      }
+
+      if (nextLessonSlug === null && module.lessons.length > 0) {
+        nextLessonSlug = module.lessons[0].slug;
       }
 
       return {
@@ -41,6 +48,7 @@ export async function getHomePageData(): Promise<HomePageData> {
         lessonCount,
         completedLessons,
         nextLessonTitle,
+        nextLessonHref: `/learn/${module.slug}/${nextLessonSlug ?? module.lessons[0]?.slug ?? ""}`,
       };
     });
 
@@ -127,6 +135,21 @@ function getReviewLessonTitle(
   const lesson = courseModule?.lessons.find((entry) => entry.slug === lessonSlug);
 
   return lesson?.title ?? capitalizeFallbackLabel(lessonSlug);
+}
+
+function getReviewLessonSlug(
+  reviewItem: ProgressReviewItem | undefined,
+  moduleSlug: string,
+): string | null {
+  if (!reviewItem) {
+    return null;
+  }
+
+  const lessonSlug = normalizeLessonSlug(reviewItem.lessonSlug);
+  const courseModule = courseManifest.modules.find((entry) => entry.slug === moduleSlug);
+  const lesson = courseModule?.lessons.find((entry) => entry.slug === lessonSlug);
+
+  return lesson?.slug ?? null;
 }
 
 function normalizeLessonSlug(value: string): string {
