@@ -10,7 +10,7 @@ import { renderMarkdownToHtml } from "@/lib/content/markdown";
 describe("buildLessonViewModel", () => {
   it("keeps fenced code inside the list item and preserves plain list items", async () => {
     const sourcePath = path.join(os.tmpdir(), `lesson-builder-${Date.now()}.md`);
-    const lessonModule = { slug: "concurrency-juc", title: "Concurrency JUC" };
+    const lessonModule = { slug: "concurrency-juc", title: "Concurrency JUC", lessons: [] };
     const lesson = { slug: "aqs-core", title: "AQS Core", sourcePath };
 
     await fs.writeFile(
