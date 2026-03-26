@@ -1,0 +1,18 @@
+[
+  {
+    "lessonSlug": "aqs-core",
+    "moduleSlug": "concurrency-juc",
+    "completed": true,
+    "quizScore": 100,
+    "wrongQuestionIds": [],
+    "updatedAt": "2026-03-25T08:00:00.000Z"
+  },
+  {
+    "lessonSlug": "thread-pool-principles",
+    "moduleSlug": "concurrency-juc",
+    "completed": false,
+    "quizScore": null,
+    "wrongQuestionIds": [],
+    "updatedAt": "2026-03-26T08:00:00.000Z"
+  }
+]
