@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 
 import { getClientLessonQuiz } from "../../data/quizzes";
@@ -108,6 +108,37 @@ describe("LessonPage", () => {
     expect(screen.getByText(/interview perspective/i)).toBeInTheDocument();
     expect(screen.getByText(/common pitfalls/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /submit quiz/i })).toBeInTheDocument();
+  });
+
+  it("renders a completion action when the lesson has no quiz", async () => {
+    getLessonPageDataMock.mockResolvedValue({
+      ...lessonPageData,
+      quiz: null,
+    });
+
+    const element = await LessonPage({
+      params: Promise.resolve({
+        moduleSlug: "concurrency-juc",
+        lessonSlug: "aqs-core",
+      }),
+    });
+
+    render(element);
+
+    fireEvent.click(screen.getByRole("button", { name: /mark complete/i }));
+
+    await waitFor(() =>
+      expect(recordLessonProgressMock).toHaveBeenCalledWith({
+        lessonSlug: "concurrency-juc::aqs-core",
+        moduleSlug: "concurrency-juc",
+        completed: true,
+        quizScore: null,
+        wrongQuestionIds: [],
+        updatedAt: expect.any(String),
+      }),
+    );
+    expect(closeProgressServiceMock).toHaveBeenCalled();
+    expect(screen.getByText(/lesson marked complete/i)).toBeInTheDocument();
   });
 
   it("builds a progress key that is safe for repeated lesson slugs across modules", () => {

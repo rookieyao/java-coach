@@ -8,6 +8,14 @@ import {
 import { createProgressService } from "@/lib/progress/progress-service";
 import { buildLessonProgressKey } from "@/lib/queries/lesson-query";
 
+interface SaveLessonProgressInput {
+  moduleSlug: string;
+  lessonSlug: string;
+  completed: boolean;
+  quizScore: number | null;
+  wrongQuestionIds: string[];
+}
+
 export interface SubmitLessonQuizProgressInput {
   moduleSlug: string;
   lessonSlug: string;
@@ -19,6 +27,16 @@ export interface SubmitLessonQuizProgressResult {
   score: number;
   savedAt: string;
   wrongQuestionIds: string[];
+}
+
+export interface SubmitLessonCompletionProgressInput {
+  moduleSlug: string;
+  lessonSlug: string;
+}
+
+export interface SubmitLessonCompletionProgressResult {
+  completed: boolean;
+  savedAt: string;
 }
 
 export async function submitLessonQuizProgress(
@@ -33,21 +51,13 @@ export async function submitLessonQuizProgress(
   }
 
   const grade = gradeLessonQuizSubmission(quiz, input.answers);
-  const progressService = createProgressService();
-  const savedAt = new Date().toISOString();
-
-  try {
-    progressService.recordLessonProgress({
-      lessonSlug: buildLessonProgressKey(input.moduleSlug, input.lessonSlug),
-      moduleSlug: input.moduleSlug,
-      completed: grade.completed,
-      quizScore: grade.score,
-      wrongQuestionIds: grade.wrongQuestionIds,
-      updatedAt: savedAt,
-    });
-  } finally {
-    progressService.close();
-  }
+  const savedAt = recordLessonProgress({
+    moduleSlug: input.moduleSlug,
+    lessonSlug: input.lessonSlug,
+    completed: grade.completed,
+    quizScore: grade.score,
+    wrongQuestionIds: grade.wrongQuestionIds,
+  });
 
   return {
     completed: grade.completed,
@@ -55,4 +65,41 @@ export async function submitLessonQuizProgress(
     savedAt,
     wrongQuestionIds: grade.wrongQuestionIds,
   };
+}
+
+export async function submitLessonCompletionProgress(
+  input: SubmitLessonCompletionProgressInput,
+): Promise<SubmitLessonCompletionProgressResult> {
+  const savedAt = recordLessonProgress({
+    moduleSlug: input.moduleSlug,
+    lessonSlug: input.lessonSlug,
+    completed: true,
+    quizScore: null,
+    wrongQuestionIds: [],
+  });
+
+  return {
+    completed: true,
+    savedAt,
+  };
+}
+
+function recordLessonProgress(input: SaveLessonProgressInput): string {
+  const progressService = createProgressService();
+  const savedAt = new Date().toISOString();
+
+  try {
+    progressService.recordLessonProgress({
+      lessonSlug: buildLessonProgressKey(input.moduleSlug, input.lessonSlug),
+      moduleSlug: input.moduleSlug,
+      completed: input.completed,
+      quizScore: input.quizScore,
+      wrongQuestionIds: input.wrongQuestionIds,
+      updatedAt: savedAt,
+    });
+  } finally {
+    progressService.close();
+  }
+
+  return savedAt;
 }

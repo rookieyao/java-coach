@@ -2,10 +2,14 @@ import React from "react";
 import { notFound } from "next/navigation";
 
 import { CodeExample } from "@/components/lesson/code-example";
+import { LessonCompletionCard } from "@/components/lesson/lesson-completion-card";
 import { LessonLayout } from "@/components/lesson/lesson-layout";
 import { QuizCard } from "@/components/lesson/quiz-card";
 import { getLessonPageData } from "@/lib/queries/lesson-query";
-import { submitLessonQuizProgress } from "@/server/actions/progress-actions";
+import {
+  submitLessonCompletionProgress,
+  submitLessonQuizProgress,
+} from "@/server/actions/progress-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +59,14 @@ export default async function LessonPage({ params }: LessonPageProps) {
           initialScore={data.progress.quizScore}
           submitQuiz={submitLessonQuizProgress}
         />
-      ) : null}
+      ) : (
+        <LessonCompletionCard
+          moduleSlug={data.module.slug}
+          lessonSlug={data.lesson.slug}
+          initialCompleted={data.progress.completed}
+          submitCompletion={submitLessonCompletionProgress}
+        />
+      )}
     </LessonLayout>
   );
 }
