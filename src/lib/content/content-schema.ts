@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { CONTENT_VAULT_ROOT, FIRST_RELEASE_MODULE_ORDER } from "@/lib/content/content-config";
-import { isPathWithinVaultRoot, normalizeVaultPath } from "@/lib/utils/paths";
+import { FIRST_RELEASE_MODULE_ORDER } from "@/lib/content/content-config";
+import { isExistingVaultFile } from "@/lib/utils/paths";
 import { isSlug } from "@/lib/utils/slug";
 import type { CourseManifest } from "@/lib/types/course";
 
@@ -12,7 +12,10 @@ const lessonSchema = z.object({
     .string()
     .min(1)
     .refine((value) => pathLooksAbsoluteWindows(value), "sourcePath must be an absolute Windows path")
-    .refine((value) => isPathWithinVaultRoot(value), "sourcePath must live under the configured vault root"),
+    .refine(
+      (value) => isExistingVaultFile(value),
+      "sourcePath must point to an existing file under the configured vault root",
+    ),
 });
 
 const moduleSchema = z.object({
@@ -57,10 +60,10 @@ export const courseManifestSchema = z
       }
 
       module.lessons.forEach((lesson, lessonIndex) => {
-        if (!normalizeVaultPath(lesson.sourcePath).startsWith(normalizeVaultPath(CONTENT_VAULT_ROOT))) {
+        if (!isExistingVaultFile(lesson.sourcePath)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: `Lesson ${lesson.slug} must stay within the vault root`,
+            message: `Lesson ${lesson.slug} sourcePath must point to an existing file under the configured vault root`,
             path: ["modules", index, "lessons", lessonIndex, "sourcePath"],
           });
         }

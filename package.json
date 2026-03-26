@@ -11,7 +11,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "db:init": "node -e \"console.log('db:init placeholder for Task 1 baseline')\"",
-    "content:verify": "node -e \"console.log('content:verify placeholder for Task 1 baseline')\""
+    "content:verify": "node scripts/verify-content.mjs"
   },
   "dependencies": {
     "next": "^15.2.0",

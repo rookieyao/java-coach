@@ -6,118 +6,104 @@ import ts from "typescript";
 
 const require = createRequire(import.meta.url);
 const repoRoot = process.cwd();
+const moduleCache = new Map();
 
-const manifest = loadTsModule(path.join(repoRoot, "data", "course-manifest.ts"));
-const config = loadTsModule(path.join(repoRoot, "src", "lib", "content", "content-config.ts"));
+const { courseManifest } = loadTsModule(path.join(repoRoot, "data", "course-manifest.ts"));
+const { parseCourseManifest } = loadTsModule(path.join(repoRoot, "src", "lib", "content", "content-schema.ts"));
 
-const manifestData = manifest.courseManifest;
-const { CONTENT_VAULT_ROOT, FIRST_RELEASE_MODULE_ORDER } = config;
-
-const errors = validateManifest(manifestData, CONTENT_VAULT_ROOT, FIRST_RELEASE_MODULE_ORDER);
-
-if (errors.length > 0) {
-  for (const error of errors) {
-    console.error(error);
+try {
+  parseCourseManifest(courseManifest);
+  console.log("Content verification passed.");
+} catch (error) {
+  if (error instanceof Error) {
+    console.error(error.message);
+  } else {
+    console.error(String(error));
   }
 
   process.exit(1);
 }
 
-console.log("Content verification passed.");
-
 function loadTsModule(filePath) {
-  const source = fs.readFileSync(filePath, "utf8");
+  const normalizedFilePath = path.resolve(filePath);
+
+  if (moduleCache.has(normalizedFilePath)) {
+    return moduleCache.get(normalizedFilePath);
+  }
+
+  const source = fs.readFileSync(normalizedFilePath, "utf8");
   const output = ts.transpileModule(source, {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2022,
     },
-    fileName: filePath,
+    fileName: normalizedFilePath,
   });
 
   const module = { exports: {} };
-  const dirname = path.dirname(filePath);
+  moduleCache.set(normalizedFilePath, module.exports);
+
+  const dirname = path.dirname(normalizedFilePath);
+  const localRequire = (specifier) => {
+    if (specifier.startsWith("@/")) {
+      return loadModuleFromAlias(specifier);
+    }
+
+    if (specifier.startsWith(".") || specifier.startsWith("/")) {
+      return loadTsModule(resolveLocalImport(dirname, specifier));
+    }
+
+    return require(specifier);
+  };
+
   const context = {
     exports: module.exports,
     module,
-    require,
-    __filename: filePath,
+    require: localRequire,
+    __filename: normalizedFilePath,
     __dirname: dirname,
     console,
+    process,
+    Buffer,
+    setTimeout,
+    clearTimeout,
+    setInterval,
+    clearInterval,
   };
 
-  vm.runInNewContext(output.outputText, context, { filename: filePath });
+  vm.runInNewContext(output.outputText, context, { filename: normalizedFilePath });
+  moduleCache.set(normalizedFilePath, module.exports);
   return module.exports;
 }
 
-function validateManifest(manifestValue, vaultRoot, moduleOrder) {
-  const errors = [];
+function loadModuleFromAlias(specifier) {
+  const relativePath = specifier.slice(2);
+  const basePath = path.join(repoRoot, "src", relativePath);
+  return loadTsModule(resolveWithExtensions(basePath));
+}
 
-  if (!manifestValue || typeof manifestValue !== "object") {
-    return ["Manifest must be an object."];
+function resolveLocalImport(dirname, specifier) {
+  return resolveWithExtensions(path.resolve(dirname, specifier));
+}
+
+function resolveWithExtensions(basePath) {
+  const candidates = [
+    basePath,
+    `${basePath}.ts`,
+    `${basePath}.tsx`,
+    `${basePath}.js`,
+    `${basePath}.mjs`,
+    `${basePath}.cjs`,
+    path.join(basePath, "index.ts"),
+    path.join(basePath, "index.tsx"),
+    path.join(basePath, "index.js"),
+  ];
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+      return candidate;
+    }
   }
 
-  if (!Array.isArray(manifestValue.modules)) {
-    return ["Manifest must include a modules array."];
-  }
-
-  if (manifestValue.modules.length !== moduleOrder.length) {
-    errors.push(`Expected ${moduleOrder.length} modules, found ${manifestValue.modules.length}.`);
-  }
-
-  manifestValue.modules.forEach((moduleValue, moduleIndex) => {
-    const expectedSlug = moduleOrder[moduleIndex];
-
-    if (!moduleValue || typeof moduleValue !== "object") {
-      errors.push(`Module ${moduleIndex + 1} must be an object.`);
-      return;
-    }
-
-    if (moduleValue.slug !== expectedSlug) {
-      errors.push(`Module ${moduleIndex + 1} should be ${expectedSlug}, found ${moduleValue.slug}.`);
-    }
-
-    if (!Array.isArray(moduleValue.lessons) || moduleValue.lessons.length === 0) {
-      errors.push(`Module ${moduleValue.slug} must include at least one lesson.`);
-      return;
-    }
-
-    moduleValue.lessons.forEach((lessonValue, lessonIndex) => {
-      if (!lessonValue || typeof lessonValue !== "object") {
-        errors.push(`Lesson ${moduleIndex + 1}.${lessonIndex + 1} must be an object.`);
-        return;
-      }
-
-      if (!lessonValue.slug || typeof lessonValue.slug !== "string") {
-        errors.push(`Lesson ${moduleValue.slug}.${lessonIndex + 1} must include a slug.`);
-      }
-
-      if (!lessonValue.title || typeof lessonValue.title !== "string") {
-        errors.push(`Lesson ${moduleValue.slug}.${lessonIndex + 1} must include a title.`);
-      }
-
-      if (!lessonValue.sourcePath || typeof lessonValue.sourcePath !== "string") {
-        errors.push(`Lesson ${lessonValue.slug ?? lessonIndex + 1} must include a sourcePath.`);
-        return;
-      }
-
-      const normalizedPath = path.win32.normalize(lessonValue.sourcePath);
-      const normalizedRoot = path.win32.normalize(vaultRoot);
-      const relative = path.win32.relative(normalizedRoot, normalizedPath);
-
-      if (!/^[a-zA-Z]:[\\/]/.test(normalizedPath)) {
-        errors.push(`Lesson ${lessonValue.slug} sourcePath must be an absolute Windows path.`);
-      }
-
-      if (relative.startsWith("..") || path.win32.isAbsolute(relative)) {
-        errors.push(`Lesson ${lessonValue.slug} sourcePath must stay under ${normalizedRoot}.`);
-      }
-
-      if (!fs.existsSync(normalizedPath)) {
-        errors.push(`Missing source file: ${normalizedPath}`);
-      }
-    });
-  });
-
-  return errors;
+  throw new Error(`Cannot resolve module: ${basePath}`);
 }
