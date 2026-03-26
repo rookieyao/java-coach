@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node -e \"const { spawnSync } = require('child_process'); const path = require('path'); const nextPkg = require.resolve('next/package.json'); const nextBin = path.join(path.dirname(nextPkg), 'dist', 'bin', 'next'); const result = spawnSync(process.execPath, [nextBin, 'build'], { stdio: 'inherit', env: { ...process.env, npm_config_registry: 'https://registry.npmjs.org/' } }); process.exit(result.status ?? 1);\"",
     "start": "next start",
     "lint": "eslint src tests --ext .ts,.tsx,.js,.jsx --max-warnings=0",
     "test": "vitest run",
@@ -19,6 +19,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.2.0",
     "@testing-library/dom": "^10.4.1",
     "@playwright/test": "^1.52.0",
     "@testing-library/jest-dom": "^6.6.3",
