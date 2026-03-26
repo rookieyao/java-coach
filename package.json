@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "node -e \"const { spawnSync } = require('child_process'); const path = require('path'); const eslintPkg = require.resolve('eslint/package.json'); const eslintBin = path.join(path.dirname(eslintPkg), 'bin', 'eslint.js'); const result = spawnSync(process.execPath, [eslintBin, 'src', 'tests', '--ext', '.ts,.tsx,.js,.jsx', '--max-warnings=0'], { stdio: 'inherit', env: { ...process.env, ESLINT_USE_FLAT_CONFIG: 'false' } }); process.exit(result.status ?? 1);\"",
+    "lint": "eslint src tests --ext .ts,.tsx,.js,.jsx --max-warnings=0",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
