@@ -2,15 +2,19 @@ import { courseManifest } from "@/data/course-manifest";
 import { createProgressService } from "@/lib/progress/progress-service";
 import { getLessonProgressWithLegacyFallback } from "@/lib/queries/lesson-query";
 import type { HomePageData } from "@/lib/types/home-page";
+import type { ProgressReviewItem } from "@/lib/types/progress";
 
 export async function getHomePageData(): Promise<HomePageData> {
   const progressService = createProgressService();
 
   try {
+    const reviewItems = progressService.getReviewItems();
+
     const modules = courseManifest.modules.map((module) => {
       const lessonCount = module.lessons.length;
       let completedLessons = 0;
-      let nextLessonTitle: string | null = null;
+      const reviewItem = findModuleReviewItem(reviewItems, module.slug);
+      let nextLessonTitle: string | null = getReviewLessonTitle(reviewItem, module.slug);
 
       for (const lesson of module.lessons) {
         const progress = getLessonProgressWithLegacyFallback(
@@ -44,7 +48,7 @@ export async function getHomePageData(): Promise<HomePageData> {
       (sum, module) => sum + module.completedLessons,
       0,
     );
-    const reviewCount = progressService.getReviewItems().length;
+    const reviewCount = reviewItems.length;
 
     return {
       modules,
@@ -75,4 +79,44 @@ function capitalize(value: string): string {
   }
 
   return value[0].toUpperCase() + value.slice(1);
+}
+
+function findModuleReviewItem(
+  reviewItems: ProgressReviewItem[],
+  moduleSlug: string,
+): ProgressReviewItem | undefined {
+  return reviewItems.find((item) => item.moduleSlug === moduleSlug);
+}
+
+function getReviewLessonTitle(
+  reviewItem: ProgressReviewItem | undefined,
+  moduleSlug: string,
+): string | null {
+  if (!reviewItem) {
+    return null;
+  }
+
+  const lessonSlug = normalizeLessonSlug(reviewItem.lessonSlug);
+  const courseModule = courseManifest.modules.find((entry) => entry.slug === moduleSlug);
+  const lesson = courseModule?.lessons.find((entry) => entry.slug === lessonSlug);
+
+  return lesson?.title ?? capitalizeFallbackLabel(lessonSlug);
+}
+
+function normalizeLessonSlug(value: string): string {
+  const separatorIndex = value.indexOf("::");
+
+  if (separatorIndex === -1) {
+    return value;
+  }
+
+  return value.slice(separatorIndex + 2);
+}
+
+function capitalizeFallbackLabel(value: string): string {
+  return value
+    .split("-")
+    .filter(Boolean)
+    .map(capitalize)
+    .join(" ");
 }
