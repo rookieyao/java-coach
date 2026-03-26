@@ -5,6 +5,7 @@ export function renderMarkdownToHtml(markdown: string): string {
   let listMode: "ul" | "ol" | null = null;
   let listItems: string[][] = [];
   let currentListItemLines: string[] = [];
+  let listIndent = 0;
   let codeFence: string | null = null;
   let codeLines: string[] = [];
 
@@ -39,6 +40,7 @@ export function renderMarkdownToHtml(markdown: string): string {
     html.push(`</${listMode}>`);
     listItems = [];
     listMode = null;
+    listIndent = 0;
   };
 
   const flushCode = () => {
@@ -53,23 +55,22 @@ export function renderMarkdownToHtml(markdown: string): string {
     codeLines = [];
   };
 
-  for (const rawLine of lines) {
+  const startList = (mode: "ul" | "ol", indent: number, itemText: string) => {
+    if (!listMode) {
+      listMode = mode;
+      listIndent = indent;
+    }
+
+    pushCurrentListItem();
+    currentListItemLines.push(itemText);
+  };
+
+  let index = 0;
+  while (index < lines.length) {
+    const rawLine = lines[index] ?? "";
     const line = rawLine.trimEnd();
     const trimmedLine = rawLine.trimStart();
-
-    if (listMode) {
-      const unordered = line.match(/^[-*+]\s+(.*)$/);
-      const ordered = line.match(/^\d+\.\s+(.*)$/);
-
-      if (unordered || ordered) {
-        pushCurrentListItem();
-        currentListItemLines.push((unordered ?? ordered)![1]);
-        continue;
-      }
-
-      currentListItemLines.push(rawLine);
-      continue;
-    }
+    const indent = rawLine.length - trimmedLine.length;
 
     if (codeFence !== null) {
       if (trimmedLine.startsWith("```")) {
@@ -78,59 +79,97 @@ export function renderMarkdownToHtml(markdown: string): string {
         codeLines.push(rawLine);
       }
 
+      index++;
+      continue;
+    }
+
+    if (listMode) {
+      if (!line.trim()) {
+        if (indent > listIndent) {
+          currentListItemLines.push(rawLine);
+          index++;
+          continue;
+        }
+
+        flushList();
+        index++;
+        continue;
+      }
+
+      if (indent > listIndent) {
+        currentListItemLines.push(rawLine);
+        index++;
+        continue;
+      }
+
+      const unordered = line.match(/^[-*+]\s+(.*)$/);
+      if (unordered) {
+        if (listMode === "ol") {
+          flushList();
+          continue;
+        }
+
+        startList("ul", indent, unordered[1]);
+        index++;
+        continue;
+      }
+
+      const ordered = line.match(/^\d+\.\s+(.*)$/);
+      if (ordered) {
+        if (listMode === "ul") {
+          flushList();
+          continue;
+        }
+
+        startList("ol", indent, ordered[1]);
+        index++;
+        continue;
+      }
+
+      flushList();
       continue;
     }
 
     if (trimmedLine.startsWith("```")) {
       flushParagraph();
-      flushList();
       codeFence = trimmedLine.slice(3).trim() || "";
+      index++;
       continue;
     }
 
     if (!line.trim()) {
       flushParagraph();
+      index++;
       continue;
     }
 
     const heading = line.match(/^(#{1,6})\s+(.*)$/);
     if (heading) {
       flushParagraph();
-      flushList();
       const level = heading[1].length;
       html.push(`<h${level}>${renderInline(heading[2])}</h${level}>`);
+      index++;
       continue;
     }
 
     const unordered = line.match(/^[-*+]\s+(.*)$/);
     if (unordered) {
       flushParagraph();
-      if (listMode === "ol") {
-        flushList();
-      }
-      if (!listMode) {
-        listMode = "ul";
-      }
-      pushCurrentListItem();
-      currentListItemLines.push(unordered[1]);
+      startList("ul", indent, unordered[1]);
+      index++;
       continue;
     }
 
     const ordered = line.match(/^\d+\.\s+(.*)$/);
     if (ordered) {
       flushParagraph();
-      if (listMode === "ul") {
-        flushList();
-      }
-      if (!listMode) {
-        listMode = "ol";
-      }
-      pushCurrentListItem();
-      currentListItemLines.push(ordered[1]);
+      startList("ol", indent, ordered[1]);
+      index++;
       continue;
     }
 
     paragraphLines.push(line);
+    index++;
   }
 
   flushParagraph();
@@ -172,7 +211,6 @@ function renderListItemFragment(lines: string[]): string {
   };
 
   for (const rawLine of lines) {
-    const line = rawLine.trimEnd();
     const trimmedLine = rawLine.trimStart();
 
     if (codeFence !== null) {
@@ -191,7 +229,7 @@ function renderListItemFragment(lines: string[]): string {
       continue;
     }
 
-    if (!line.trim()) {
+    if (!trimmedLine) {
       flushParagraph();
       continue;
     }

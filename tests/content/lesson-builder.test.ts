@@ -76,4 +76,17 @@ describe("buildLessonViewModel", () => {
     expect(html).not.toContain("<li><p>second item</p></li>");
     expect(html.match(/<li>/g)).toHaveLength(2);
   });
+
+  it("closes the list before top-level headings and paragraphs", () => {
+    const headingHtml = renderMarkdownToHtml(["- item", "## Heading"].join("\n"));
+    const paragraphHtml = renderMarkdownToHtml(["- item", "", "Paragraph outside"].join("\n"));
+
+    expect(headingHtml).toContain("<li>item</li>");
+    expect(headingHtml).toContain("<h2>Heading</h2>");
+    expect(headingHtml).not.toContain("<li>item<h2>Heading</h2></li>");
+
+    expect(paragraphHtml).toContain("<li>item</li>");
+    expect(paragraphHtml).toContain("<p>Paragraph outside</p>");
+    expect(paragraphHtml).not.toContain("<li>item<p>Paragraph outside</p></li>");
+  });
 });
